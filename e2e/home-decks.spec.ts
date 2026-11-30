@@ -123,6 +123,40 @@ test('首页搜索、真实进度和方法配色继续工作，宽屏无溢出',
 
 test.describe('正常动效与触屏', () => {
   test.use({ reducedMotion: 'no-preference' });
+  test('展开和收起时卡堆高度一次就位，下方卡堆从原位置平滑移动', async ({ page }) => {
+    await page.goto('/');
+    const cfop = deck(page, 'cfop');
+    for (const opening of [true, false]) {
+      const toggle = opening ? expand(cfop) : cfop.locator('.home-deck-close');
+      const frames = await toggle.evaluate(async button => {
+        const below = document.querySelector<HTMLElement>('[data-method="roux"]')!;
+        const pile = button.closest('.home-method-deck')!.querySelector<HTMLElement>('.home-deck-pile')!;
+        const top = () => below.getBoundingClientRect().top + window.scrollY;
+        const before = top();
+        (button as HTMLButtonElement).click();
+        await new Promise(requestAnimationFrame);
+        const animations = document.querySelector('.home-library')!.getAnimations({ subtree: true });
+        const heights: number[] = [], positions: number[] = [];
+        for (const progress of [0, .5, 1]) {
+          for (const animation of animations) {
+            animation.pause();
+            animation.currentTime = Number(animation.effect!.getTiming().duration) * progress;
+          }
+          heights.push(pile.offsetHeight);
+          positions.push(top());
+        }
+        animations.forEach(animation => animation.finish());
+        return { before, heights, positions };
+      });
+      expect(new Set(frames.heights).size).toBe(1);
+      const [start, middle, end] = frames.positions;
+      expect(start).toBeCloseTo(frames.before, 0);
+      expect(middle).toBeGreaterThan(Math.min(start, end));
+      expect(middle).toBeLessThan(Math.max(start, end));
+      expect(opening ? end - start : start - end).toBeGreaterThan(100);
+      await idle(cfop);
+    }
+  });
   test('上滑和下滑松手后沿原方向滑出，手指下露出正确的邻卡', async ({ page }) => {
     await page.goto('/');
     const method = deck(page, 'cfop');

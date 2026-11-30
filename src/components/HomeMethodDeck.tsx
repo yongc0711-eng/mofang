@@ -51,13 +51,13 @@ export function HomeMethodDeck({ method, name, items }: { method: MethodId; name
   const gesture = useRef<Gesture | null>(null);
   const suppressClick = useRef(false);
   const pending = useRef<Flip | null>(null);
+  const layoutStarts = useRef<Map<HTMLElement, number> | null>(null);
   const focusAfterRender = useRef<'toggle' | 'flip' | null>(null);
   const animations = useRef<Animation[]>([]);
   const rebound = useRef<Animation | null>(null);
   const leaving = useRef<HTMLElement | null>(null);
   const dragFrame = useRef<number | null>(null);
   const generation = useRef(0);
-  const fallback = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const pileId = useId();
 
   function commit(next: DeckView) {
@@ -73,7 +73,6 @@ export function HomeMethodDeck({ method, name, items }: { method: MethodId; name
 
   function finish(token: number) {
     if (generation.current !== token) return;
-    clearTimeout(fallback.current);
     busy.current = false;
     animations.current = [];
     leaving.current?.removeAttribute('data-leaving');
@@ -154,13 +153,10 @@ export function HomeMethodDeck({ method, name, items }: { method: MethodId; name
       if (!preference.matches) return;
       animations.current.forEach(animation => animation.finish());
       rebound.current?.finish();
-      // 翻卡由 finished 回调统一归位并恢复键盘焦点；展开布局使用定时器。
-      if (busy.current) finish(generation.current);
     };
     preference.addEventListener('change', onChange);
     return () => {
       generation.current += 1;
-      clearTimeout(fallback.current);
       cancelDragFrame();
       animations.current.forEach(animation => animation.cancel());
       rebound.current?.cancel();
@@ -175,6 +171,29 @@ export function HomeMethodDeck({ method, name, items }: { method: MethodId; name
       if (request === 'flip') focusCurrent();
       else if (view.expanded) close.current?.focus({ preventScroll: true });
       else cards.current[view.index]?.querySelector<HTMLButtonElement>('.home-deck-expand')?.focus({ preventScroll: true });
+    }
+    const starts = layoutStarts.current;
+    if (starts) {
+      layoutStarts.current = null;
+      const token = generation.current;
+      // 先读完新布局，再统一开启动画；后续帧不改变文档流。
+      const shifts = Array.from(starts, ([element, top]) => ({
+        element, dy: top - element.getBoundingClientRect().top,
+      }));
+      const options = { duration: DURATION, easing };
+      animations.current = shifts.flatMap(({ element, dy }) => {
+        if (element === cards.current[0] && view.expanded) {
+          const translate = `0 ${dy}px`;
+          return [element.animate([{ translate, opacity: 1 }, { translate, opacity: 0 }], options)];
+        }
+        return Math.abs(dy) > .5
+          ? [element.animate([{ translate: `0 ${dy}px` }, { translate: '0 0' }], { ...options, composite: 'add' })]
+          : [];
+      });
+      const entering = view.expanded ? close.current?.parentElement : cards.current[view.index];
+      if (entering) animations.current.push(entering.animate([{ opacity: 0 }, { opacity: 1 }], options));
+      void Promise.all(animations.current.map(animation => animation.finished.catch(() => {}))).then(() => finish(token));
+      return;
     }
     const flip = pending.current;
     if (!flip) return;
@@ -222,14 +241,27 @@ export function HomeMethodDeck({ method, name, items }: { method: MethodId; name
 
   function toggle() {
     if (busy.current) return;
+    const animate = !reducedMotion() && !!pile.current?.animate;
+    if (animate) {
+      const starts = new Map<HTMLElement, number>();
+      for (const card of cards.current) {
+        if (!card || card.hidden || (card === cards.current[0] && current.current.index !== 0)) continue;
+        starts.set(card, card.getBoundingClientRect().top);
+      }
+      // 二阶下面是整个三阶区；手机上的 CFOP 下面是桥式卡堆。
+      let sibling = pile.current?.parentElement?.nextElementSibling;
+      while (sibling instanceof HTMLElement) {
+        starts.set(sibling, sibling.getBoundingClientRect().top);
+        sibling = sibling.nextElementSibling;
+      }
+      layoutStarts.current = starts;
+    }
     freezeMotion();
     suppressClick.current = false;
     const expanded = !current.current.expanded;
-    const token = ++generation.current;
-    if (!reducedMotion()) {
+    if (animate) {
       busy.current = true;
       setMotion('layout');
-      fallback.current = setTimeout(() => finish(token), DURATION);
     }
     focusAfterRender.current = 'toggle';
     commit({ ...current.current, expanded });
@@ -295,8 +327,9 @@ export function HomeMethodDeck({ method, name, items }: { method: MethodId; name
     settleCard(card, 150);
   }
 
+  const showExitingCover = view.expanded && view.index === 0 && motion === 'layout';
   function footer(cardIndex: number) {
-    return <div className="home-deck-footer" hidden={view.expanded}>
+    return <div className="home-deck-footer" hidden={view.expanded && !(cardIndex === 0 && showExitingCover)}>
       <span className="home-deck-position" role="img" aria-label={`第 ${cardIndex + 1} 张，共 ${count} 张，循环翻阅`}>
         <span className="home-deck-dots" aria-hidden="true">{Array.from({ length: count }, (_, index) => <span key={index} className={index === cardIndex ? 'home-deck-dot current' : 'home-deck-dot'} />)}</span>
         <span aria-hidden="true">{cardIndex + 1} / {count}</span>
@@ -328,9 +361,9 @@ export function HomeMethodDeck({ method, name, items }: { method: MethodId; name
     }}>
       {[null, ...items].map((item, index) => {
         const depth = (index - view.index + count) % count;
-        const available = view.expanded || depth === 0;
-        const transform = view.expanded ? `translateY(calc(${index - 1} * (var(--home-deck-expanded-height) + 8px)))` : stackTransform(depth);
-        return <article key={item?.id ?? 'cover'} ref={node => { cards.current[index] = node; }} className={`home-deck-card${item ? '' : ' home-deck-cover'}`} data-cover={!item || undefined} data-set={item?.id} data-depth={view.expanded ? 0 : depth} aria-hidden={!available} inert={!available} hidden={!item && view.expanded} style={{ transform, zIndex: view.expanded ? 1 : 20 - depth }}>
+        const available = view.expanded ? !!item : depth === 0;
+        const transform = view.expanded && item ? `translateY(calc(${index - 1} * (var(--home-deck-expanded-height) + 8px)))` : stackTransform(depth);
+        return <article key={item?.id ?? 'cover'} ref={node => { cards.current[index] = node; }} className={`home-deck-card${item ? '' : ' home-deck-cover'}`} data-cover={!item || undefined} data-set={item?.id} data-depth={view.expanded ? 0 : depth} aria-hidden={!available} inert={!available} hidden={!item && view.expanded && !showExitingCover} style={{ transform, zIndex: view.expanded && motion !== 'layout' ? 1 : 20 - depth }}>
           {item ? <Link to={`/set/${item.id}`} className="set-card">
             <div className="set-body">
               <div className="set-title"><strong>{item.name}</strong><span className="muted small" title={item.summary ? item.description : undefined}>{item.summary ?? item.description}</span></div>
