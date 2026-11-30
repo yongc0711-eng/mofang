@@ -1,10 +1,10 @@
 import { FormulaColors } from '../components/FormulaColors';
 import { browsePalette } from '../lib/colorScheme';
 import { useMemo } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
 import { useUiValue } from '../lib/uiState';
 import { HomeMethodDeck } from '../components/HomeMethodDeck';
-import { CaseDiagram, diagramColors, IsoView } from '../components/CaseDiagram';
+import { CaseDiagram } from '../components/CaseDiagram';
 import { CaseDiagram2 } from '../components/CaseDiagram2';
 import { CaseCard, viewForPrimary } from '../components/CaseCard';
 import { ALL_CASES, METHODS, SETS, getCase } from '../data';
@@ -16,8 +16,6 @@ import { type SetId } from '../types';
 
 const TWO_BY_TWO_METHODS = METHODS.filter(({ id }) => id === '2x2');
 const THREE_BY_THREE_METHODS = METHODS.filter(({ id }) => id !== '2x2');
-const atlasCase = getCase('oll-27')!;
-const showAllStickers = () => true;
 const SEARCH_SIZES = [
   { id: 'all', label: '全部' },
   { id: '2x2', label: '二阶' },
@@ -59,9 +57,6 @@ export function HomePage() {
     if (!value.trim()) setSearchSize('all');
   };
   const prefs = useDevicePrefs();
-  const atlasAlg = primaryAlgOf(atlasCase, user);
-  const atlasColors = useMemo(() => diagramColors(viewForPrimary(atlasCase, atlasAlg), showAllStickers,
-    undefined, undefined, browsePalette(atlasCase, prefs)), [atlasAlg, prefs]);
   const mastered = ALL_CASES.filter((c) => statusOf(c, user) === 'mastered').length;
   const renderDeck = (method: (typeof METHODS)[number]) => {
     const items = SETS.filter((set) => set.method === method.id).map((set) => {
@@ -85,10 +80,6 @@ export function HomePage() {
         <p className="muted small">
           共 {ALL_CASES.length} 条公式，已掌握 {mastered} 条
         </p>
-        <Link className="atlas-lookup" to="/set/oll/lookup">
-          <IsoView colors={atlasColors} />
-          <span>按图查 OLL <span aria-hidden="true">↗</span></span>
-        </Link>
         <div className="home-search-row">
           <input
             className="search-input"

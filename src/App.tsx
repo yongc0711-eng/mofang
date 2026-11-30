@@ -1,5 +1,5 @@
 import { type ReactNode, useEffect, useState, useSyncExternalStore } from 'react';
-import { HashRouter, NavLink, Route, Routes, useLocation, useNavigate, useNavigationType } from 'react-router-dom';
+import { HashRouter, Navigate, NavLink, Route, Routes, useLocation, useNavigate, useNavigationType } from 'react-router-dom';
 import { formulaTabTarget, isFormulaPath, shouldPopToFormula, tabLinkState } from './lib/nav';
 import { useScrollRestoration } from './lib/scrollRestoration';
 import { shouldShowUpdateNotice } from './lib/updateNotice';
@@ -9,7 +9,6 @@ import { CasePage } from './pages/CasePage';
 import { HomePage } from './pages/HomePage';
 import { MePage } from './pages/MePage';
 import { MyCasesPage } from './pages/MyCasesPage';
-import { OllLookupPage } from './pages/OllLookupPage';
 import { MY_CASE_FILTERS } from './lib/myCaseFilters';
 import { PracticePage } from './pages/PracticePage';
 import { PlayPage } from './pages/PlayPage';
@@ -119,7 +118,7 @@ function AnimatedRoutes() {
     <div className="route" key={pathname} data-navigation={navigation}>
       <Routes>
         <Route path="/" element={<HomePage key={key} />} />
-        <Route path="/set/oll/lookup" element={<OllLookupPage key={key} />} />
+        <Route path="/set/oll/lookup" element={<Navigate to="/set/oll" replace />} />
         <Route path="/set/:setId" element={<SetPage />} />
         <Route path="/case/:caseId" element={<CasePage />} />
         <Route path="/search" element={<PlayPage />} />

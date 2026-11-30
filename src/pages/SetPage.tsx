@@ -66,7 +66,6 @@ export function SetPage() {
         {groups.length > 2 && (
           <CategoryPicker groups={groups.map((name) => ({ name, count: name === '全部' ? set.cases.length : set.cases.filter((c) => c.group === name).length }))} value={group} onChange={setGroup} />
         )}
-        {set.id === 'oll' && <Link className="link-btn" to="/set/oll/lookup">按图查 OLL</Link>}
         <p className="set-count" role="status">{cases.length} 个情形</p>
       </div>
       {cases.length ? (

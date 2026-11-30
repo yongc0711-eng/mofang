@@ -38,7 +38,7 @@ async function expectAboveNav(locator: Locator, page: Page) {
   expect(box!.y + box!.height).toBeLessThanOrEqual(nav!.y + 1);
 }
 
-test('手机底栏与宽屏侧栏切换后仍能从首页图解进入 OLL 查图', async ({ page }) => {
+test('手机底栏与宽屏侧栏切换后仍能从首页搜索进入 OLL 详情', async ({ page }) => {
   await open(page, '/');
   const nav = page.getByRole('navigation', { name: '主导航' });
   const mobile = (await nav.boundingBox())!;
@@ -54,12 +54,13 @@ test('手机底栏与宽屏侧栏切换后仍能从首页图解进入 OLL 查图
   const rail = (await nav.boundingBox())!;
   expect(rail.y).toBe(0);
   expect(rail.height).toBe(800);
-  const lookup = page.getByRole('link', { name: '按图查 OLL', exact: true });
-  expect((await lookup.boundingBox())!.x).toBeGreaterThan(rail.x + rail.width);
-  await lookup.click();
-  await expect(page).toHaveURL(/#\/set\/oll\/lookup$/);
+  const search = page.getByRole('searchbox', { name: '搜索公式' });
+  expect((await search.boundingBox())!.x).toBeGreaterThan(rail.x + rail.width);
+  await search.fill('oll-27');
+  await page.getByRole('region', { name: '搜索结果' }).locator('a[href="#/case/oll-27"]').click();
+  await expect(page).toHaveURL(/#\/case\/oll-27$/);
   await page.goBack();
-  await expect(lookup).toBeVisible();
+  await expect(search).toHaveValue('oll-27');
 });
 
 test.describe('视觉冒烟', () => {

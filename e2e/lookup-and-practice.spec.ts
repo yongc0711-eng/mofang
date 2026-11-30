@@ -39,48 +39,24 @@ test('从搜索结果详情返回时保留关键词、阶数和离开位置', as
   await expect.poll(() => page.evaluate(() => scrollY)).toBeCloseTo(position, 0);
 });
 
-test('按图查 OLL 能按侧面区分、撤销，详情返回保留输入', async ({ page }) => {
+test('查图入口已移除，旧书签进入完整 OLL 列表并可正常返回', async ({ page }) => {
   await page.emulateMedia({ colorScheme: page.viewportSize()!.width === 320 ? 'dark' : 'light' });
   await page.goto('/');
-  await page.locator('#browse-colors').click();
-  await page.getByRole('tab', { name: 'CFOP', exact: true }).click();
-  await page.getByRole('button', { name: '底面绿色', exact: true }).click();
-  await page.keyboard.press('Escape');
-  await page.getByRole('link', { name: '按图查 OLL' }).click();
-  await expect(page.getByRole('heading', { name: '顶面哪些格子是蓝色？' })).toBeVisible();
-  const results = page.getByRole('region', { name: '匹配情形' });
-  const grid = page.getByRole('group', { name: '顶面九格' });
-  await expect(grid.getByRole('button')).toHaveCount(9);
-  await expect(grid.getByRole('button', { name: '中心' })).toBeDisabled();
-  const corner = grid.getByRole('button', { name: '左后角' });
-  expect((await corner.boundingBox())!.width).toBeGreaterThanOrEqual(32);
-  await expect(results.locator('.case-card')).toHaveCount(2);
-  await page.getByRole('button', { name: '2 面' }).click();
-  await expect(results.locator('.case-card')).toHaveCount(1);
-  await results.locator('a[href="#/case/oll-1"]').click();
+  const lookup = page.getByRole('link', { name: '按图查 OLL' });
+  await expect(page.getByRole('searchbox', { name: '搜索公式' })).toBeVisible();
+  await expect(lookup).toHaveCount(0);
+  await page.goto('/#/set/oll/lookup');
+  await expect(page).toHaveURL(/#\/set\/oll$/);
+  await expect(page.getByRole('status')).toHaveText('57 个情形');
+  await expect(lookup).toHaveCount(0);
+  await expect(page.locator('.case-grid .case-card')).toHaveCount(57);
+  await page.locator('a[href="#/case/oll-1"]').click();
+  await expect(page.getByRole('heading', { name: 'OLL 1', exact: true })).toBeVisible();
   await page.goBack();
-  await expect(results.locator('.case-card')).toHaveCount(1);
-  await page.getByRole('button', { name: '撤销上一步' }).click();
-  await corner.click();
-  const front = page.getByRole('group', { name: '前面顶行' });
-  await front.getByRole('button', { name: '左格和中格' }).click();
-  await expect(results.locator('.case-card')).toHaveCount(1);
-  await expect(results.locator('.case-name')).toHaveText('OLL 4');
-  await corner.click();
-  await expect(page.getByRole('button', { name: '撤销上一步' })).toHaveCount(0);
-  const reset = page.getByRole('button', { name: '重置' });
-  await expect(reset).toBeDisabled();
-  await grid.getByRole('button', { name: '右前角' }).click();
-  await expect(reset).toBeEnabled();
-  await reset.click();
-  await expect(results.locator('.case-card')).toHaveCount(2);
-  await grid.getByRole('button', { name: '后棱' }).click();
-  await expect(results.getByRole('status')).toHaveText('没有匹配的情形');
-  for (const button of await grid.getByRole('button').all()) {
-    if (await button.getAttribute('aria-pressed') === 'false') await button.click();
-  }
-  await expect(results.getByRole('status')).toHaveText('顶面已定向，OLL 已完成');
+  await expect(page).toHaveURL(/#\/set\/oll$/);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(page.viewportSize()!.width);
+  await page.goBack();
+  await expect(page.getByRole('searchbox', { name: '搜索公式' })).toBeVisible();
 });
 
 for (const { set, id } of [{ set: 'oll', id: 'oll-1' }, { set: 'eg1', id: 'eg1-h-1' }]) {
