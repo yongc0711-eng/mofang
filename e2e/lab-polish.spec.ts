@@ -9,6 +9,8 @@ test('试转浅深色：布局避开底栏，后缀持续锁定，更多/撤销/
     await expect(turn('R')).toBeEnabled();
     await expect(page.locator('.sandbox-stage canvas')).toBeVisible();
     const nav = (await page.locator('.nav').boundingBox())!;
+    const controls = (await page.locator('.sandbox-controls').boundingBox())!;
+    expect(nav.y - (controls.y + controls.height)).toBeLessThanOrEqual(22);
     for (const selector of ['.sandbox-stage', '.sandbox-controls', '.sandbox-footer', '.sandbox-queue']) {
       const b = (await page.locator(selector).boundingBox())!;
       expect(b.x).toBeGreaterThanOrEqual(16);expect(b.x + b.width).toBeLessThanOrEqual(width - 16);

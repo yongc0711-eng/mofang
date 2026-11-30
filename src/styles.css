@@ -780,6 +780,20 @@ main { padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 16px); 
 .sandbox-actions { gap: 4px; }
 .sandbox-actions .btn { color: var(--muted); }
 .sandbox-queue { font-size: .6875rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+@media (max-width: 799px) {
+  main:has(.play-page) { display: flex; flex-direction: column; min-height: 100dvh; }
+  .route:has(> .play-page) { flex: 1; display: flex; }
+  .play-page { flex: 1; display: grid; grid-template-rows: auto 1fr; padding-bottom: 0; }
+  .sandbox-layout { grid-template-rows: 1fr auto; }
+  .sandbox-view {
+    display: grid; grid-template-rows: 28px 1fr auto; align-items: center;
+    background: radial-gradient(ellipse 31% 9% at 50% 71%, var(--sandbox-orbit), transparent), var(--sandbox-backdrop);
+  }
+  .sandbox-view::before { content: none; }
+  .sandbox-history { position: static; grid-row: 1; margin-inline: 16px; }
+  .sandbox-stage { grid-row: 2; }
+  .sandbox-gesture { grid-row: 3; }
+}
 @media (max-width: 360px), (max-width: 799px) and (max-height: 700px) {
   .play-head { margin-bottom: 10px; }
   .sandbox-stage { height: 168px; }
