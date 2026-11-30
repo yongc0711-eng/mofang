@@ -1,3 +1,4 @@
+import { useContentReveal } from '../lib/useContentReveal';
 import { FormulaColors } from '../components/FormulaColors';
 import { browsePalette } from '../lib/colorScheme';
 import { useMemo } from 'react';
@@ -56,6 +57,7 @@ export function HomePage() {
     setQ(value);
     if (!value.trim()) setSearchSize('all');
   };
+  const resultMotion = useContentReveal<HTMLDivElement>(query ? searchSize : '');
   const prefs = useDevicePrefs();
   const mastered = ALL_CASES.filter((c) => statusOf(c, user) === 'mastered').length;
   const renderDeck = (method: (typeof METHODS)[number]) => {
@@ -106,9 +108,11 @@ export function HomePage() {
             </div>
             <p className="muted small" role="status">找到 {results.length} 条</p>
           </div>
-          {!results.length && <p className="empty">没有匹配的公式</p>}
-          <div className="case-grid">
-            {results.map((c) => <CaseCard key={c.id} c={c} />)}
+          <div ref={resultMotion}>
+            {!results.length && <p className="empty">没有匹配的公式</p>}
+            <div className="case-grid">
+              {results.map((c) => <CaseCard key={c.id} c={c} />)}
+            </div>
           </div>
         </section>
       )}

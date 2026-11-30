@@ -355,7 +355,7 @@ export function CasePage() {
             </div>
           )}
           {message && (
-            <p className={`form-msg form-${message.kind}`}>
+            <p className={`form-msg motion-reveal form-${message.kind}`}>
               {message.text}
               {message.kind === 'warn' && (
                 <button className="link-btn" onClick={() => save(true)}>

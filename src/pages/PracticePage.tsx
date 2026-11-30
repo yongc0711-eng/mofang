@@ -1,3 +1,4 @@
+import { useContentReveal } from '../lib/useContentReveal';
 import { initializeColorPools, snapshotPools, pickPracticeColors, colorBottom, paletteFor, type PracticeColors, type PracticeColorPools } from '../lib/practiceColors';
 import { bottomPalette, type Palette } from '../lib/colorScheme';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -210,6 +211,7 @@ function PracticeSettings() {
     setSelection(current => selectRequestedScope(current, validRequested, directFilter, directSize));
   }, [requestKey, validRequested, directFilter, directSize]);
   const { size, scopes } = selection;
+  const optionsMotion = useContentReveal<HTMLDivElement>(size);
   const { sets, group, filter, picked, showPicker } = scopes[size];
   const [colorPools, setColorPools] = useState(() => initializeColorPools(saved, prefs));
   const { cfopBottoms, rouxBottoms, rouxPairsByBottom, twoByTwoBottoms } = colorPools;
@@ -288,7 +290,7 @@ function PracticeSettings() {
           开始练习
         </button>
       </div>
-      <div className="practice-options">
+      <div ref={optionsMotion} className="practice-options">
         <section className="tool-panel">
           <h2>公式组</h2>
           <div className="chips" role="group" aria-label="选择公式组">
@@ -339,7 +341,7 @@ function PracticeSettings() {
             )}
           </div>
           {showPicker && (
-            <div className="chips wrap" role="group" aria-label="选择情形">
+            <div className="chips wrap motion-reveal" role="group" aria-label="选择情形">
               {candidates.map((c) => (
                 <button key={c.id} className={`chip ${picked.includes(c.id) ? 'chip-on' : ''}`} aria-pressed={picked.includes(c.id)} onClick={() => togglePick(c.id)}>
                   {c.name}
@@ -702,7 +704,7 @@ function Session({
       >
         {conceal && <button className="chip" type="button" aria-expanded={showDiagram}
           onClick={() => setShowDiagram(!showDiagram)}>{showDiagram ? '收起图解' : '核对图解'}</button>}
-        {(!conceal || showDiagram) && <div className="practice-case">
+        {(!conceal || showDiagram) && <div className="practice-case motion-reveal">
           <PracticeQuestionDiagram c={c} set={set} bottom={bottom} prepared={prepared} phase={phase} palette={palette} />
           {!conceal && <div>
             <strong>{phase === 'ready' ? set.name : c.name}</strong>

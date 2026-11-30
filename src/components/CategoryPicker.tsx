@@ -1,3 +1,4 @@
+import { useDialogClose } from '../lib/useDialogClose';
 import { useEffect, useId, useRef, useState } from 'react';
 
 export function CategoryPicker({ groups, value, onChange }: {
@@ -6,41 +7,10 @@ export function CategoryPicker({ groups, value, onChange }: {
   onChange: (value: string) => void;
 }) {
   const [open, setOpen] = useState(false);
-  const [closing, setClosing] = useState(false);
-  const closingRef = useRef(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const titleId = useId();
-  const requestClose = () => {
-    if (closingRef.current) return;
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      setOpen(false);
-      return;
-    }
-    closingRef.current = true;
-    setClosing(true);
-  };
-  useEffect(() => {
-    if (!closing) return;
-    const el = dialog.current!;
-    const finish = () => {
-      closingRef.current = false;
-      setClosing(false);
-      setOpen(false);
-    };
-    const ended = (e: AnimationEvent) => {
-      if (e.target === el && e.animationName === 'category-out') finish();
-    };
-    el.addEventListener('animationend', ended);
-    el.addEventListener('animationcancel', ended);
-    // 动画被浏览器取消或用户中途打开“减少动态效果”时，也必须释放模态和滚动锁。
-    const fallback = window.setTimeout(finish, 200);
-    return () => {
-      el.removeEventListener('animationend', ended);
-      el.removeEventListener('animationcancel', ended);
-      window.clearTimeout(fallback);
-    };
-  }, [closing]);
+  const { closing, requestClose } = useDialogClose(dialog, () => setOpen(false));
   useEffect(() => {
     if (!open) return;
     const el = dialog.current!;
@@ -74,7 +44,7 @@ export function CategoryPicker({ groups, value, onChange }: {
         </header>
         <div className="category-options" role="group" aria-label="情形分类">
           {groups.map(({ name, count }) => (
-            <button key={name} aria-label={`${name === '全部' ? '全部分类' : name}，${count} 个情形`} aria-pressed={value === name} onClick={() => { if (closingRef.current) return; onChange(name); requestClose(); }}>
+            <button key={name} aria-label={`${name === '全部' ? '全部分类' : name}，${count} 个情形`} aria-pressed={value === name} onClick={() => { if (closing) return; onChange(name); requestClose(); }}>
               <span className="category-option-name">{name === '全部' ? '全部分类' : name}</span>
               <span className="category-option-count">{count}</span>
               <span className="category-check" aria-hidden="true">{value === name ? '✓' : ''}</span>

@@ -1,3 +1,4 @@
+import { useContentReveal } from '../lib/useContentReveal';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { CaseCard } from '../components/CaseCard';
 import { SETS } from '../data';
@@ -10,6 +11,7 @@ export function MyCasesPage({ list }: { list: MyCaseList }) {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const size = params.get('size') === '2' ? 2 : 3;
+  const resultMotion = useContentReveal<HTMLDivElement>(size);
   const { filter, label } = list;
   const isFavorites = filter === 'favorite';
   const visible = SETS.filter(set => (set.method === '2x2') === (size === 2)).map(set => ({
@@ -37,22 +39,24 @@ export function MyCasesPage({ list }: { list: MyCaseList }) {
         </div>
         {visible.length > 0 && <Link className="chip" to={practiceTo}>练习{label}</Link>}
       </div>
-      {visible.length > 0 ? visible.map(({ set, cases }) => (
-        <section className="my-cases-group" key={set.id} aria-labelledby={`my-cases-${set.id}`}>
-          <div className="my-cases-group-head">
-            <h2 id={`my-cases-${set.id}`}>{set.name}</h2>
-            {filter === 'learning' && (
-              <>
-                <span className="muted small">{cases.length} 个学习中</span>
-                <Link className="chip" to={`${practiceTo}&set=${set.id}`} aria-label={`练习本组：${set.name}`}>练习本组</Link>
-              </>
-            )}
-          </div>
-          <div className="case-grid">{cases.map(c => <CaseCard key={c.id} c={c} />)}</div>
-        </section>
-      )) : <p className="empty" role="status">{isFavorites
-        ? `还没有${sizeLabel}收藏。去公式详情点「收藏」即可加入。`
-        : `还没有标为「${label}」的${sizeLabel}情形。可在公式详情修改学习状态。`}</p>}
+      <div ref={resultMotion}>
+        {visible.length > 0 ? visible.map(({ set, cases }) => (
+          <section className="my-cases-group" key={set.id} aria-labelledby={`my-cases-${set.id}`}>
+            <div className="my-cases-group-head">
+              <h2 id={`my-cases-${set.id}`}>{set.name}</h2>
+              {filter === 'learning' && (
+                <>
+                  <span className="muted small">{cases.length} 个学习中</span>
+                  <Link className="chip" to={`${practiceTo}&set=${set.id}`} aria-label={`练习本组：${set.name}`}>练习本组</Link>
+                </>
+              )}
+            </div>
+            <div className="case-grid">{cases.map(c => <CaseCard key={c.id} c={c} />)}</div>
+          </section>
+        )) : <p className="empty" role="status">{isFavorites
+          ? `还没有${sizeLabel}收藏。去公式详情点「收藏」即可加入。`
+          : `还没有标为「${label}」的${sizeLabel}情形。可在公式详情修改学习状态。`}</p>}
+      </div>
     </div>
   );
 }

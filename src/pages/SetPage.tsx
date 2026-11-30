@@ -1,3 +1,4 @@
+import { useContentReveal } from '../lib/useContentReveal';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { CaseCard } from '../components/CaseCard';
@@ -31,6 +32,7 @@ export function SetPage() {
     setUi(`group:${setId}`, v);
   };
 
+  const results = useContentReveal<HTMLDivElement>(JSON.stringify([filter, group]));
   if (!set) return <NotFound />;
 
   const groups = ['全部', ...new Set(set.cases.map((c) => c.group))];
@@ -69,13 +71,13 @@ export function SetPage() {
         <p className="set-count" role="status">{cases.length} 个情形</p>
       </div>
       {cases.length ? (
-        <div className="case-grid">
+        <div ref={results} className="case-grid">
           {cases.map((c) => (
             <CaseCard key={c.id} c={c} />
           ))}
         </div>
       ) : (
-        <div className="set-empty">
+        <div ref={results} className="set-empty">
           <p>没有符合条件的情形</p>
           <p className="muted small">试试其他分类或学习状态。</p>
           <button className="link-btn" onClick={() => { setFilter('all'); setGroup('全部'); }}>查看全部情形</button>

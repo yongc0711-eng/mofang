@@ -109,7 +109,7 @@ export function MePage() {
             <button className="btn" onClick={() => file.current?.click()}>导入备份</button>
             <input ref={file} type="file" accept="application/json,.json" hidden onChange={(e) => onFile(e.target.files?.[0])} />
           </div>
-          {message && <p className="muted" role="status">{message}</p>}
+          {message && <p className="muted motion-reveal" role="status">{message}</p>}
         </section>
         <section className="tool-panel profile-update">
           <h2>应用更新</h2>
@@ -119,9 +119,9 @@ export function MePage() {
             <button className="btn" disabled={reloading} onClick={() => setConfirmReload(true)}>强制刷新</button>
           </div>
           <p className="muted small update-build">当前版本：<code>{CURRENT_BUILD_ID}</code></p>
-          {updateMessage && <p className="small setting-note" role="status">{updateMessage}</p>}
+          {updateMessage && <p className="small setting-note motion-reveal" role="status">{updateMessage}</p>}
           {confirmReload && (
-            <div className="update-confirm" role="group" aria-label="确认强制刷新">
+            <div className="update-confirm motion-reveal" role="group" aria-label="确认强制刷新">
               <p className="small">将尝试清理本应用的离线缓存并重新加载；请先完成当前操作。进度和自定义公式会保留。</p>
               <div className="button-row">
                 <button className="btn" disabled={reloading} onClick={() => void refresh()}>{reloading ? '正在刷新…' : '确认刷新'}</button>

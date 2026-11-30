@@ -1,3 +1,4 @@
+import { useContentReveal } from '../lib/useContentReveal';
 import { SANDBOX_PALETTE } from '../lib/colorScheme';
 import { useEffect, useRef, useState } from 'react';
 import { Sandbox, MAIN_KEYS, MORE_KEYS, TWO_KEYS, type Suffix } from '../lib/cubeSandbox';
@@ -20,6 +21,7 @@ function SandboxBody({ size }: { size: 2 | 3 }) {
   const [error, setError] = useState(false);
   const [, refresh] = useState(0);
   const [more, setMore] = useState(false);
+  const keyMotion = useContentReveal<HTMLDivElement>(more);
   const prefs = useDevicePrefs();
   const prefsRef = useRef(prefs);
   prefsRef.current = prefs;
@@ -72,7 +74,7 @@ function SandboxBody({ size }: { size: 2 | 3 }) {
         </div>
         {size === 3 && <button type="button" className="btn sandbox-more" aria-label="切换更多转法" aria-pressed={more} onClick={() => setMore(!more)}>{more ? '基础转法' : '更多转法'}<svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true"><path d="m6 4 4 4-4 4" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg></button>}
       </div>
-      <div className="sandbox-keys">
+      <div ref={keyMotion} className="sandbox-keys">
         {(size === 2 ? TWO_KEYS : more ? MORE_KEYS : MAIN_KEYS).map(key => (
           <button type="button" className="btn" key={key} aria-label={`转动 ${key}`}
             disabled={!ready || m.pending >= 16} onClick={() => { if (m.press(key)) run(); }}>

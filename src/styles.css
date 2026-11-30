@@ -307,12 +307,34 @@ main { padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 16px); 
 
 /* 页面进场 */
 .route { color: var(--text); }
+/* 只截取路由正文，底部导航在切页期间仍可操作。 */
+:root { view-transition-name: none; }
+::view-transition { pointer-events: none; }
+::view-transition-group(page-content) { animation: none; }
+::view-transition-old(page-content), ::view-transition-new(page-content) {
+  pointer-events: none; object-fit: none; object-position: left top;
+}
 @media (prefers-reduced-motion: no-preference) {
-  .route[data-navigation="PUSH"], .route[data-navigation="REPLACE"] { animation: route-in 160ms var(--ease); }
+  ::view-transition-new(page-content) { animation: route-in 160ms var(--ease) both; }
+  ::view-transition-old(page-content) { animation: route-out 110ms ease-out both; }
+  .route[data-return] { --route-start: -5px; animation: route-in 150ms var(--ease); }
+  .route[data-fallback][data-navigation="PUSH"], .route[data-fallback][data-navigation="REPLACE"] { animation: route-in 160ms var(--ease); }
+  .motion-reveal, .practice-recognition[open] > :not(summary), .sandbox-view canvas,
+  .practice-scramble { animation: content-in 140ms var(--ease); }
+  .color-dialog-overlay { animation: category-veil-in 160ms ease-out; }
+  .color-dialog { animation: category-in 180ms var(--ease); }
+  .color-dialog-overlay[data-closing="true"] { animation: category-veil-out 150ms ease-in both; }
+  .color-dialog-overlay[data-closing="true"] .color-dialog { animation: category-out 150ms ease-in both; }
 }
 @keyframes route-in {
-  from { opacity: .72; }
-  to { opacity: 1; }
+  from { opacity: .3; transform: translateY(var(--route-start, 5px)); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes route-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes content-in { from { opacity: .65; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(page-content), ::view-transition-old(page-content),
+  ::view-transition-new(page-content) { animation: none !important; }
 }
 
 /* 导航 */

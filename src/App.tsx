@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useState, useSyncExternalStore } from 'react';
+import { type ReactNode, ViewTransition, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { HashRouter, Navigate, NavLink, Route, Routes, useLocation, useNavigate, useNavigationType } from 'react-router-dom';
 import { formulaTabTarget, isFormulaPath, shouldPopToFormula, tabLinkState } from './lib/nav';
 import { useScrollRestoration } from './lib/scrollRestoration';
@@ -111,23 +111,52 @@ function ScrollRestoration() {
   return null;
 }
 
+const motionPreference = () => window.matchMedia('(prefers-reduced-motion: reduce)');
+function subscribeMotion(notify: () => void) {
+  const media = motionPreference();
+  media.addEventListener('change', notify);
+  return () => media.removeEventListener('change', notify);
+}
 function AnimatedRoutes() {
   const { pathname, key } = useLocation();
   const navigation = useNavigationType();
+  const previous = useRef(pathname);
+  const route = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    // 浏览器的历史导航可以同步提交，直接在新页播放返回动效。
+    const returning = previous.current !== pathname && navigation === 'POP';
+    previous.current = pathname;
+    const node = route.current;
+    if (!node || !returning || motionPreference().matches) return;
+    node.setAttribute('data-return', '');
+    const clear = (event: AnimationEvent) => {
+      if (event.target === node && event.animationName === 'route-in') node.removeAttribute('data-return');
+    };
+    node.addEventListener('animationend', clear);
+    node.addEventListener('animationcancel', clear);
+    return () => {
+      node.removeAttribute('data-return');
+      node.removeEventListener('animationend', clear);
+      node.removeEventListener('animationcancel', clear);
+    };
+  }, [pathname, navigation]);
   return (
-    <div className="route" key={pathname} data-navigation={navigation}>
-      <Routes>
-        <Route path="/" element={<HomePage key={key} />} />
-        <Route path="/set/oll/lookup" element={<Navigate to="/set/oll" replace />} />
-        <Route path="/set/:setId" element={<SetPage />} />
-        <Route path="/case/:caseId" element={<CasePage />} />
-        <Route path="/search" element={<PlayPage />} />
-        <Route path="/practice" element={<PracticePage />} />
-        <Route path="/me" element={<MePage />} />
-        {MY_CASE_FILTERS.map(list => <Route key={list.path} path={`/me/${list.path}`} element={<MyCasesPage list={list} />} />)}
-        <Route path="*" element={<HomePage />} />
-      </Routes>
-    </div>
+    <ViewTransition key={pathname} name="page-content" default="none" share="page-swap">
+      <div ref={route} className="route" data-navigation={navigation}
+        data-fallback={typeof document !== 'undefined' && !document.startViewTransition || undefined}>
+        <Routes>
+          <Route path="/" element={<HomePage key={key} />} />
+          <Route path="/set/oll/lookup" element={<Navigate to="/set/oll" replace />} />
+          <Route path="/set/:setId" element={<SetPage />} />
+          <Route path="/case/:caseId" element={<CasePage />} />
+          <Route path="/search" element={<PlayPage />} />
+          <Route path="/practice" element={<PracticePage />} />
+          <Route path="/me" element={<MePage />} />
+          {MY_CASE_FILTERS.map(list => <Route key={list.path} path={`/me/${list.path}`} element={<MyCasesPage list={list} />} />)}
+          <Route path="*" element={<HomePage />} />
+        </Routes>
+      </div>
+    </ViewTransition>
   );
 }
 
@@ -160,8 +189,9 @@ function UpdateNotice() {
 }
 
 export function App() {
+  const reduceMotion = useSyncExternalStore(subscribeMotion, () => motionPreference().matches, () => true);
   return (
-    <HashRouter>
+    <HashRouter useTransitions={!reduceMotion}>
       <Nav />
       <ScrollRestoration />
       <main>
