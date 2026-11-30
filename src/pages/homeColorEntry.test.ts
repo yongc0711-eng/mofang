@@ -10,7 +10,8 @@ it('a single round color action sits at the right of the shortened search row',(
   expect(css).toContain('.home-search-row { display: flex; align-items: center; gap: 8px; }');
   const search=css.match(/^\.home-search-row \.search-input \{([^}]*)\}/m)![1];
   expect(search).toContain('height: 44px');
-  expect(search).toContain('border-radius: 999px');
+  expect(search).toContain('border-radius: var(--radius-control)');
+  expect(css).toContain('--radius-control: 8px;');
   expect(search).toContain('margin-bottom: 0');
 });
 it('entry keeps the full dialog accessibility contract and explicit focus-before-open handler',()=>{

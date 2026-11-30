@@ -4,7 +4,7 @@ import { useMemo } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useUiValue } from '../lib/uiState';
 import { HomeMethodDeck } from '../components/HomeMethodDeck';
-import { CaseDiagram } from '../components/CaseDiagram';
+import { CaseDiagram, diagramColors, IsoView } from '../components/CaseDiagram';
 import { CaseDiagram2 } from '../components/CaseDiagram2';
 import { CaseCard, viewForPrimary } from '../components/CaseCard';
 import { ALL_CASES, METHODS, SETS, getCase } from '../data';
@@ -16,6 +16,8 @@ import { type SetId } from '../types';
 
 const TWO_BY_TWO_METHODS = METHODS.filter(({ id }) => id === '2x2');
 const THREE_BY_THREE_METHODS = METHODS.filter(({ id }) => id !== '2x2');
+const atlasCase = getCase('oll-27')!;
+const showAllStickers = () => true;
 const SEARCH_SIZES = [
   { id: 'all', label: '全部' },
   { id: '2x2', label: '二阶' },
@@ -57,6 +59,9 @@ export function HomePage() {
     if (!value.trim()) setSearchSize('all');
   };
   const prefs = useDevicePrefs();
+  const atlasAlg = primaryAlgOf(atlasCase, user);
+  const atlasColors = useMemo(() => diagramColors(viewForPrimary(atlasCase, atlasAlg), showAllStickers,
+    undefined, undefined, browsePalette(atlasCase, prefs)), [atlasAlg, prefs]);
   const mastered = ALL_CASES.filter((c) => statusOf(c, user) === 'mastered').length;
   const renderDeck = (method: (typeof METHODS)[number]) => {
     const items = SETS.filter((set) => set.method === method.id).map((set) => {
@@ -74,13 +79,16 @@ export function HomePage() {
     return <HomeMethodDeck key={method.id} method={method.id} name={method.id === 'roux' ? '桥式' : method.name} items={items} />;
   };
   return (
-    <div className="page">
+    <div className="page home-page">
       <header className="home-head">
-        <img className="home-mark" src={`${import.meta.env.BASE_URL}icon.svg`} alt="" width="44" height="44" />
         <h1 className="page-title">魔方公式</h1>
         <p className="muted small">
           共 {ALL_CASES.length} 条公式，已掌握 {mastered} 条
         </p>
+        <Link className="atlas-lookup" to="/set/oll/lookup">
+          <IsoView colors={atlasColors} />
+          <span>按图查 OLL <span aria-hidden="true">↗</span></span>
+        </Link>
         <div className="home-search-row">
           <input
             className="search-input"
@@ -114,7 +122,6 @@ export function HomePage() {
         </section>
       )}
       <section className="home-library" aria-labelledby="home-library-title">
-        <Link className="link-btn library-lookup" to="/set/oll/lookup">按图查 OLL</Link>
         <h2 id="home-library-title">公式库</h2>
         {TWO_BY_TWO_METHODS.map(renderDeck)}
         <section className="home-three-by-three" aria-labelledby="home-three-by-three-title">

@@ -32,8 +32,8 @@ const ICONS = {
   ),
   search: icon(
     <>
-      <circle cx="11" cy="11" r="6.5" />
-      <path d="M16 16l4 4" />
+      <path d="m12 2.5 8.2 4.7v9.6L12 21.5l-8.2-4.7V7.2Z" />
+      <path d="m4 7.5 8 4.6 8-4.6M12 12v9" />
     </>,
   ),
   practice: icon(
@@ -90,7 +90,7 @@ function Nav() {
   const active = Math.max(0, NAV.findIndex((n) => pathname.startsWith(n.to)) + 1);
   return (
     <nav className="nav" aria-label="主导航">
-      <span className="nav-brand">魔方公式</span>
+      <span className="nav-brand">{ICONS.search}魔方公式</span>
       <span className="nav-thumb" aria-hidden="true" style={{ transform: `translateX(${active * 100}%)` }} />
       <NavLink to={formulaTo} replace={!inFormulas || formulaTo === pathname} className={`nav-item ${inFormulas ? 'active' : ''}`} onClick={onFormulaClick}>
         {ICONS.formulas}

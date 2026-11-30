@@ -64,19 +64,27 @@ export function MePage() {
     if (file.current) file.current.value = '';
   };
 
+  const stats = MY_CASE_FILTERS.map(({ filter, label, path }) => {
+    const cases = ALL_CASES.filter(c => matchesMyCase(c, user, filter));
+    const size = cases.length > 0 && cases.every(c => is2x2Set(c.set)) ? 2 : 3;
+    return { filter, label, path, size, count: cases.length };
+  });
+  const mastered = stats.find(stat => stat.filter === 'mastered')!.count;
   return (
     <div className="page profile-page">
       <h1 className="page-title">我的</h1>
       <section className="profile-progress">
-        <h2>学习进度</h2>
+        <div className="progress-heading">
+          <h2>学习进度</h2>
+          <span>掌握率 {Math.round(mastered / ALL_CASES.length * 100)}%</span>
+        </div>
+        <progress value={mastered} max={ALL_CASES.length} aria-label="公式掌握进度" />
         <div className="stats">
-          {MY_CASE_FILTERS.map(({ filter, label, path }) => {
-            const cases = ALL_CASES.filter(c => matchesMyCase(c, user, filter));
-            const size = cases.length > 0 && cases.every(c => is2x2Set(c.set)) ? 2 : 3;
-            return <Link key={path} to={`/me/${path}?size=${size}`} state={{ fromMe: true }}>
-              <strong>{cases.length}</strong><span className="small">{label} <span aria-hidden="true">›</span></span>
-            </Link>;
-          })}
+          {stats.map(({ label, path, size, count }) => (
+            <Link key={path} to={`/me/${path}?size=${size}`} state={{ fromMe: true }}>
+              <strong>{count}</strong><span className="small">{label} <span aria-hidden="true">›</span></span>
+            </Link>
+          ))}
         </div>
       </section>
       <div className="profile-settings">

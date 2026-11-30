@@ -38,6 +38,26 @@ async function expectAboveNav(locator: Locator, page: Page) {
   expect(box!.y + box!.height).toBeLessThanOrEqual(nav!.y + 1);
 }
 
+test('手机底栏与宽屏侧栏切换后仍能从首页图解进入 OLL 查图', async ({ page }) => {
+  await open(page, '/');
+  const nav = page.getByRole('navigation', { name: '主导航' });
+  const mobile = (await nav.boundingBox())!;
+  expect(mobile.x).toBe(0);
+  expect(mobile.y + mobile.height).toBe(page.viewportSize()!.height);
+  expect(mobile.width).toBe(page.viewportSize()!.width);
+
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const rail = (await nav.boundingBox())!;
+  expect(rail.y).toBe(0);
+  expect(rail.height).toBe(800);
+  const lookup = page.getByRole('link', { name: '按图查 OLL', exact: true });
+  expect((await lookup.boundingBox())!.x).toBeGreaterThan(rail.x + rail.width);
+  await lookup.click();
+  await expect(page).toHaveURL(/#\/set\/oll\/lookup$/);
+  await page.goBack();
+  await expect(lookup).toBeVisible();
+});
+
 test.describe('视觉冒烟', () => {
   test('首页：三张方法封面在首屏、展开后十二入口完整、配色 44px、无横滚', async ({ page }) => {
     await open(page, '/');
