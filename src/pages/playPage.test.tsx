@@ -10,11 +10,12 @@ it('SSR has title, nine main keys, suffixes and actions without loading WebGL', 
   for(const key of ['R','U','F','L','D','B','x','y','z']) expect(html).toContain(`aria-label="转动 ${key}"`);
   expect(html.match(/aria-label="转动 /g)).toHaveLength(9);
   for(const label of ['切换更多转法','无后缀','后缀 &#x27;','后缀 2','撤销最后一转','复原魔方']) expect(html).toContain(`aria-label="${label}"`);
-  expect(html.match(/<button type="button"/g)).toHaveLength(17);
+  expect(html.match(/<button type="button"/g)).toHaveLength(18);
   expect(renderToStaticMarkup(createElement(CubeSandbox)).match(/<button type="button"/g)).toHaveLength(15);
   expect(html).toContain('aria-label="魔方阶数"');
   expect(html).toContain('aria-pressed="true" title="切换后复原魔方">三阶</button>');
   expect(html).toContain('aria-pressed="false" title="切换后复原魔方">二阶</button>');
+  expect(html).toContain('aria-pressed="false" title="切换后复原魔方">四阶</button>');
   expect(html).not.toContain('搜索公式');expect(html).not.toContain('case-card');
 });
 it('二阶 SSR 提供六面转和整体转体、三个后缀及两项动作，不提供更多或宽转切片', () => {

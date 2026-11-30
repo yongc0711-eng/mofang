@@ -2,9 +2,9 @@ import { useContentReveal } from '../lib/useContentReveal';
 import { FormulaColors } from '../components/FormulaColors';
 import { browsePalette } from '../lib/colorScheme';
 import { useMemo } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
 import { FOUR_FORMULAS } from '../data/fourByFour';
-import { FourFormulaLink } from './FourByFourPage';
+import { FourFormulaLink, FourThumbnail } from './FourByFourPage';
 import { useUiValue } from '../lib/uiState';
 import { HomeMethodDeck } from '../components/HomeMethodDeck';
 import { CaseDiagram } from '../components/CaseDiagram';
@@ -135,10 +135,10 @@ export function HomePage() {
           <h3 id="home-three-by-three-title">三阶</h3>
           <div className="home-decks">{THREE_BY_THREE_METHODS.map(renderDeck)}</div>
         </section>
-        <section className="home-size-section" aria-labelledby="home-four-title">
-          <h3 id="home-four-title">四阶</h3>
-          <Link to="/set/4x4" className="case-card four-link"><span><strong>降阶法</strong><small className="muted">配棱 · OLL 特殊 · PLL 特殊</small></span><span aria-hidden="true">›</span></Link>
-        </section>
+        <HomeMethodDeck method="4x4" name="四阶" items={[{
+          id: '4x4', name: '降阶法', description: '配棱 · OLL 特殊 · PLL 特殊', total: FOUR_FORMULAS.length,
+          diagram: <div className="diagram"><FourThumbnail formula={FOUR_FORMULAS[0]} /></div>,
+        }]} />
       </section>
     </div>
   );

@@ -1,6 +1,6 @@
 import { test, expect, type Locator, type Page } from '@playwright/test';
 
-const deck = (page: Page, method: 'cfop' | 'roux' | '2x2') => page.locator(`.home-method-deck[data-method="${method}"]`);
+const deck = (page: Page, method: 'cfop' | 'roux' | '2x2' | '4x4') => page.locator(`.home-method-deck[data-method="${method}"]`);
 const front = (method: Locator) => method.locator('.home-deck-card[aria-hidden="false"]:not([hidden])');
 const idle = (method: Locator) => expect(method).toHaveAttribute('data-motion', 'idle');
 const expand = (method: Locator) => method.getByRole('button', { name: /展开全部分组$/ });
@@ -37,10 +37,10 @@ test('三卡堆：浅深色纯文字封面、卡内展开、十四入口与搜�
     expect(two.y + two.height).toBeLessThan(title.y);
     expect(title.y + title.height).toBeLessThan(cfop.y);
     expect(cfop.y + cfop.height).toBeLessThan(roux.y);
-    await expect(page.locator('.home-method-deck')).toHaveCount(3);
+    await expect(page.locator('.home-method-deck')).toHaveCount(4);
     await expect(page.locator('.home-deck-cover .diagram')).toHaveCount(0);
-    await expect(page.locator('.set-card')).toHaveCount(14);
-    await expect(page.locator('.set-card .diagram')).toHaveCount(14);
+    await expect(page.locator('.set-card')).toHaveCount(15);
+    await expect(page.locator('.set-card .diagram')).toHaveCount(15);
     const nav = (await page.locator('.nav').boundingBox())!;
     for (const method of [deck(page, 'cfop'), deck(page, 'roux'), deck(page, '2x2')]) {
       await expect(method).toHaveAttribute('data-index', '0');
@@ -58,14 +58,15 @@ test('三卡堆：浅深色纯文字封面、卡内展开、十四入口与搜�
     expect(paletteBox.y).toBe(search.y);expect(paletteBox.x).toBeGreaterThan(search.x + search.width);
     await noOverflow(page);
     await page.screenshot({ path: `ui-review.local/home-decks/after-${width}-${colorScheme}.png` });
-    for (const method of [deck(page, 'cfop'), deck(page, 'roux'), deck(page, '2x2')]) await expand(method).click();
-    await expect(page.locator('.set-card').filter({ visible: true })).toHaveCount(14);
-    expect(await page.locator('.set-card').evaluateAll(links => links.map(link => link.getAttribute('href')))).toEqual(['#/set/cll', '#/set/eg1', '#/set/eg2', '#/set/f2l', '#/set/oll', '#/set/pll', '#/set/coll', '#/set/wv', '#/set/zbls', '#/set/zbll', '#/set/cmll', '#/set/lse', '#/set/sbls', '#/set/eolr']);
+    for (const method of [deck(page, 'cfop'), deck(page, 'roux'), deck(page, '2x2'), deck(page, '4x4')]) await expand(method).click();
+    await expect(page.locator('.set-card').filter({ visible: true })).toHaveCount(15);
+    expect(await page.locator('.set-card').evaluateAll(links => links.map(link => link.getAttribute('href')))).toEqual(['#/set/cll', '#/set/eg1', '#/set/eg2', '#/set/f2l', '#/set/oll', '#/set/pll', '#/set/coll', '#/set/wv', '#/set/zbls', '#/set/zbll', '#/set/cmll', '#/set/lse', '#/set/sbls', '#/set/eolr', '#/set/4x4']);
     for (const link of await page.locator('.set-card').all()) {
       await link.evaluate(el => el.scrollIntoView({ block: 'center' }));
       const box = (await link.boundingBox())!,bottomNav = (await page.locator('.nav').boundingBox())!;
       expect(box.height).toBeGreaterThanOrEqual(32);expect(box.y + box.height).toBeLessThanOrEqual(bottomNav.y);
-      await expect(link.locator('.progress')).toBeVisible();
+      if (await link.getAttribute('href') === '#/set/4x4') await expect(link).toContainText('4 条公式');
+      else await expect(link.locator('.progress')).toBeVisible();
     }
     await noOverflow(page);
     await page.screenshot({ path: `ui-review.local/home-decks/expanded-${width}-${colorScheme}.png`, fullPage: true });
@@ -107,7 +108,7 @@ test('首页搜索、真实进度和方法配色继续工作，宽屏无溢出',
   expect(await pll.innerHTML()).toBe(beforeCfop);expect(await cmll.innerHTML()).not.toBe(beforeRoux);
   const query = page.getByRole('searchbox', { name: '搜索公式' });await query.fill('pll-t');
   await expect(page.locator('.home-results .case-card[href="#/case/pll-t"]')).toBeVisible();
-  await expect(page.locator('.home-results')).toContainText('找到');await expect(page.locator('.home-method-deck')).toHaveCount(3);
+  await expect(page.locator('.home-results')).toContainText('找到');await expect(page.locator('.home-method-deck')).toHaveCount(4);
   await query.fill('不存在的情形xyz123');await expect(page.locator('.home-results')).toContainText('没有匹配的公式');
   await query.fill('');await expect(page.locator('.home-results')).toHaveCount(0);await noOverflow(page);
   await page.setViewportSize({ width: 1280, height: 900 });

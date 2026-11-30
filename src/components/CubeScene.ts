@@ -20,6 +20,7 @@ import {
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { STICKERS, moveGeometry, type Face, type Move, type State, type Vec } from '../lib/cube';
+import { STICKERS4, moveGeometry4 } from '../lib/cube4';
 import { STICKERS2, moveGeometry2 } from '../lib/cube2';
 import { displayFace, getDevicePrefs } from '../store/devicePrefs';
 
@@ -85,12 +86,12 @@ export class CubeScene {
   constructor(
     private readonly host: HTMLElement,
     finish: CubeFinish = 'uv',
-    private readonly size: 2 | 3 = 3,
+    private readonly size: 2 | 3 | 4 = 3,
     /** 额外取景留白倍率；默认不改变公式播放器。 */
     private readonly framingScale = 1,
   ) {
-    this.scale = size === 2 ? 0.5 : 1;
-    this.stickers = size === 3 ? STICKERS : STICKERS2;
+    this.scale = size === 3 ? 1 : 0.5;
+    this.stickers = size === 4 ? STICKERS4 : size === 3 ? STICKERS : STICKERS2;
     this.renderer = new WebGLRenderer({ antialias: true, alpha: true });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     const canvas = this.renderer.domElement;
@@ -212,12 +213,12 @@ export class CubeScene {
       const id = state[loc];
       const visible = !this.mask || this.mask(id);
       const { cubie, slot } = this.faceSlots[loc];
-      const face = this.size === 2
+      const face = this.size !== 3
         ? (this.palette ? this.palette[this.stickers[id].face] : this.stickers[id].face)
         : (this.palette ? paletteFace(id, this.palette) : displayFace(id, bottom));
       cubie.materials[slot] = visible ? this.faceMats.get(face)! : this.maskMat;
     }
-    const geo = move ? (this.size === 2 ? moveGeometry2(move) : moveGeometry(move)) : null;
+    const geo = move ? (this.size === 4 ? moveGeometry4(move) : this.size === 2 ? moveGeometry2(move) : moveGeometry(move)) : null;
     const q = new Quaternion();
     if (geo) q.setFromAxisAngle(AXES[geo.axis], geo.angle * eased);
     for (const c of this.cubies) {
@@ -264,7 +265,7 @@ export class CubeScene {
     this.camera.aspect = w / h;
     // 按较短的一边留出整个魔方：外接球半径约 2.7
     const halfFov = (this.camera.fov * Math.PI) / 360;
-    const fit = (2.75 * this.scale * this.framingScale) / Math.sin(halfFov);
+    const fit = ((this.size === 4 ? 3.7 : 2.75 * this.scale) * this.framingScale) / Math.sin(halfFov);
     this.camera.position.set(0, 0, w < h ? fit / this.camera.aspect : fit);
     // 二阶色块更大，取景略留白；按页面断点区分手机与桌面，不改变三阶。
     if (this.size === 2) this.camera.zoom = window.matchMedia('(max-width: 799px)').matches ? 0.88 : 0.82;

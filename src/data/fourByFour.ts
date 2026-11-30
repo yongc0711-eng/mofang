@@ -14,6 +14,11 @@ export const FOUR_FORMULAS = [
     cue: '顶面颜色已统一，顶角也已归位。把需要互换的两组相对棱放在顶层的前方和后方（UF、UB）。',
     alg: '2R2 U2 2R2 Uw2 2R2 Uw2 U2',
   },
+  {
+    id: 'adjacent-parity', name: 'PLL 特殊 · 邻棱互换', stage: '顶层排列', aliases: 'PLL parity P特 邻边互换',
+    cue: '顶角已经归位，只剩相邻的两组棱要交换。把它们放在顶层前方和右方（UF、UR），前半段处理特殊情况，后半段用外层转动归位。',
+    alg: "2R2 U2 2R2 Uw2 2R2 Uw2 U' R2 U R U R' U' R' U' R' U R' U'",
+  },
 ] as const;
 
 export type FourFormula = typeof FOUR_FORMULAS[number];

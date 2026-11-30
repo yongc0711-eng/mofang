@@ -2,6 +2,7 @@ import { parseAlg } from './alg';
 import { applyMove, invertMoves, solved, type Move, type State } from './cube';
 
 export interface Engine {
+  parse?(alg: string): Move[];
   solved(): State;
   applyMove(state: State, move: Move): State;
 }
@@ -38,8 +39,9 @@ export class Timeline {
   readonly starts: number[];
 
   constructor(alg: string, setup?: string, engine: Engine = CUBE3) {
-    this.moves = parseAlg(alg);
-    const setupMoves = setup !== undefined ? parseAlg(setup) : invertMoves(this.moves);
+    const parse = engine.parse ?? parseAlg;
+    this.moves = parse(alg);
+    const setupMoves = setup !== undefined ? parse(setup) : invertMoves(this.moves);
     let init = engine.solved();
     for (const m of setupMoves) init = engine.applyMove(init, m);
     this.states = [init];

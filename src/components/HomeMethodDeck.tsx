@@ -4,11 +4,11 @@ import { getUi, setUi } from '../lib/uiState';
 import { type MethodId, type SetId } from '../types';
 
 export interface HomeDeckItem {
-  id: SetId;
+  id: SetId | '4x4';
   name: string;
   description: string;
   summary?: string;
-  done: number;
+  done?: number;
   total: number;
   diagram: ReactNode;
 }
@@ -34,7 +34,7 @@ function Chevron({ up = false }: { up?: boolean }) {
 }
 
 /** 首页专用卡堆。只保存内存中的位置；实际入口仍是原来的 router Link。 */
-export function HomeMethodDeck({ method, name, items }: { method: MethodId; name: string; items: HomeDeckItem[] }) {
+export function HomeMethodDeck({ method, name, items }: { method: MethodId | '4x4'; name: string; items: HomeDeckItem[] }) {
   const key = `home-deck:${method}`;
   const count = items.length + 1;
   const [view, setView] = useState<DeckView>(() => {
@@ -367,8 +367,8 @@ export function HomeMethodDeck({ method, name, items }: { method: MethodId; name
           {item ? <Link to={`/set/${item.id}`} className="set-card">
             <div className="set-body">
               <div className="set-title"><strong>{item.name}</strong><span className="muted small" title={item.summary ? item.description : undefined}>{item.summary ?? item.description}</span></div>
-              <span className="muted small">已掌握 {item.done} / {item.total}</span>
-              <div className="progress" aria-hidden="true"><div style={{ width: `${item.total ? item.done / item.total * 100 : 0}%` }} /></div>
+              <span className="muted small">{item.done === undefined ? `${item.total} 条公式` : <>已掌握 {item.done} / {item.total}</>}</span>
+              {item.done !== undefined && <div className="progress" aria-hidden="true"><div style={{ width: `${item.total ? item.done / item.total * 100 : 0}%` }} /></div>}
             </div>
             {item.diagram}
           </Link> : <div className="home-deck-cover-body">

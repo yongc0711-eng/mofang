@@ -1,5 +1,6 @@
 import type { Palette } from '../lib/colorScheme';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { applyMove4, solved4, parseAlg4 } from '../lib/cube4';
 import { applyMove2, solved2 } from '../lib/cube2';
 import { Timeline, easeMove, type Engine } from '../lib/timeline';
 import type { CubeFinish, CubeScene } from './CubeScene';
@@ -31,20 +32,21 @@ interface Props {
   /** 表面，默认 UV 亮面 */
   finish?: CubeFinish;
   /** 魔方阶数，默认 3 阶 */
-  size?: 2 | 3;
+  size?: 2 | 3 | 4;
+  onStep?: (completed: number) => void;
 }
 
 /**
  * 自己画的 3D 播放器：Three.js 只负责渲染（动态加载），播放逻辑全在 Timeline 里。
  * 配色和 2D 图解共用 CSS 变量。
  */
-export function CubePlayer({ alg, setup, autoPlay = true, mask = null, finish = 'uv', palette, size = 3 }: Props) {
+export function CubePlayer({ alg, setup, autoPlay = true, mask = null, finish = 'uv', palette, size = 3, onStep }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const scrubber = useRef<HTMLInputElement>(null);
   const moveTrack = useRef<HTMLOListElement>(null);
   const scene = useRef<CubeScene | null>(null);
   const engine = useMemo<Engine | undefined>(
-    () => (size === 2 ? { solved: solved2, applyMove: applyMove2 } : undefined),
+    () => (size === 4 ? { solved: solved4, applyMove: applyMove4, parse: parseAlg4 } : size === 2 ? { solved: solved2, applyMove: applyMove2 } : undefined),
     [size],
   );
   const timeline = useMemo(() => new Timeline(alg, setup, engine), [alg, setup, engine]);
@@ -69,6 +71,7 @@ export function CubePlayer({ alg, setup, autoPlay = true, mask = null, finish = 
     const f = tl.frameAt(t);
     scene.current?.render(f.state, f.move, easeMove(f.fraction));
     setMoveIndex(f.moveIndex);
+    onStep?.(f.move ? f.moveIndex : f.moveIndex + 1);
     setPosition(t <= 0 ? 'start' : t >= tl.duration ? 'end' : 'middle');
     const input = scrubber.current;
     if (input) {
@@ -76,7 +79,7 @@ export function CubePlayer({ alg, setup, autoPlay = true, mask = null, finish = 
       input.value = String(t);
       input.style.setProperty('--progress', `${tl.duration ? (t / tl.duration) * 100 : 0}%`);
     }
-  }, []);
+  }, [onStep]);
 
   const stop = useCallback(() => {
     cancelAnimationFrame(raf.current);
@@ -229,7 +232,7 @@ export function CubePlayer({ alg, setup, autoPlay = true, mask = null, finish = 
 
   const loading = <div className="player-loading"><span className="spinner" aria-hidden="true" />正在加载 3D 魔方…</div>;
   return (
-    <div className="player" data-size={size === 2 ? 2 : undefined}>
+    <div className="player" data-size={size === 3 ? undefined : size}>
       {size === 2
         ? <div className="player-stage"><div className="player-scene" ref={host}>{loading}</div></div>
         : <div className="player-stage" ref={host}>{loading}</div>}

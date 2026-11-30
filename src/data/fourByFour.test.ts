@@ -6,6 +6,15 @@ import { FACES, type Face } from '../lib/cube';
 const examples = FOUR_FORMULAS.map(c => fourFrames(c.alg));
 const faceOf = (state: Face[], face: Face) => state.slice(FACES.indexOf(face)*16, (FACES.indexOf(face)+1)*16);
 
+it('邻棱特殊起手只交换前、右顶棱的翼棱', () => {
+  const start = fourFrames(FOUR_FORMULAS.find(c => c.id === 'adjacent-parity')!.alg)[0];
+  for (const face of FACES) {
+    const expected = Array(16).fill(face);
+    if (face === 'F' || face === 'R') expected[1] = expected[2] = face === 'F' ? 'R' : 'F';
+    expect(faceOf(start, face)).toEqual(expected);
+  }
+});
+
 it('每一步保留全部 96 张贴纸，六面中心在起手时已完成，最后回到六面同色', () => {
   for (const [i, frames] of examples.entries()) {
     expect(frames).toHaveLength(FOUR_FORMULAS[i].alg.split(' ').length + 1);

@@ -1,4 +1,4 @@
-import { FACES, type Face, type Vec } from './cube';
+import { FACES, invertMoves, type Face, type Vec, type Move, type State } from './cube';
 
 // 偶数阶层坐标取 -3、-1、1、3。每个面从正面看按行读取，与三阶的展开图方向相同。
 function position(face: Face, row: number, col: number): Vec {
@@ -13,32 +13,47 @@ function position(face: Face, row: number, col: number): Vec {
   }
 }
 const normals: Record<Face, Vec> = { U:[0,1,0], D:[0,-1,0], F:[0,0,1], B:[0,0,-1], R:[1,0,0], L:[-1,0,0] };
-const stickers = FACES.flatMap(face => Array.from({length:16}, (_, i) => ({
-  face, p: position(face, Math.floor(i / 4), i % 4), n: normals[face],
+export const STICKERS4 = FACES.flatMap((face, index) => Array.from({length:16}, (_, i) => ({
+  id: index * 16 + i, face, p: position(face, Math.floor(i / 4), i % 4), n: normals[face],
 })));
-const destinations = new Map(stickers.map(({p,n}, i) => [`${p}|${n}`, i]));
+const destinations = new Map(STICKERS4.map(({p,n}, i) => [`${p}|${n}`, i]));
 const rotate = ([x,y,z]: Vec, axis: number): Vec =>
   axis === 0 ? [x,z,-y] : axis === 1 ? [-z,y,x] : [y,-x,z];
 
-function turn(state: Face[], token: string, inverse: boolean): Face[] {
-  const match = /^(2)?([URFDLB])(w)?(2|')?$/.exec(token);
-  if (!match || (match[1] && match[3])) throw new Error(`无效四阶转法 ${token}`);
-  const [,inner,face,wide,suffix] = match;
+// 动画和贴纸置换共同使用该层定义，2R 是单独的内层，Rw 是右侧两层。
+export function moveGeometry4(move: Move) {
+  const rotation = ['x','y','z'].indexOf(move.base);
+  const face = rotation >= 0 ? ['R','U','F'][rotation] : move.base.replace(/^2|w$/g, '');
   const normal = normals[face as Face];
-  const axis = normal.findIndex(v => v !== 0);
+  if (!normal) throw new Error(`无效四阶转法 ${move.base}`);
+  const axis = normal.findIndex(value => value !== 0) as 0 | 1 | 2;
   const sign = normal[axis];
-  const amount = suffix === '2' ? 2 : suffix === "'" ? -1 : 1;
-  const quarters = (4 + amount * sign * (inverse ? -1 : 1)) % 4;
+  const layers = rotation >= 0 ? [-3,-1,1,3] : move.base.startsWith('2') ? [sign]
+    : move.base.endsWith('w') ? [sign, 3*sign] : [3*sign];
+  const turns = move.amount === 3 ? -1 : move.amount;
+  return { axis, layers, quarters: (4 + turns * sign) % 4, angle: -turns * sign * Math.PI / 2 };
+}
+
+export function parseAlg4(alg: string): Move[] {
+  return alg.trim() ? alg.trim().split(/\s+/).map(token => {
+    const match = /^(2[URFDLB]|[URFDLB]w?|[xyz])(2|')?$/.exec(token);
+    if (!match) throw new Error(`无效四阶转法 ${token}`);
+    return { base: match[1], amount: match[2] === '2' ? 2 : match[2] ? 3 : 1 };
+  }) : [];
+}
+
+export const solved4 = () => STICKERS4.map(s => s.id);
+export function applyMove4(state: State, move: Move): State {
+  const { axis, layers, quarters } = moveGeometry4(move);
   const next = [...state];
-  stickers.forEach(({p,n}, i) => {
-    const layer = p[axis] * sign;
-    if (!(inner ? layer === 1 : layer === 3 || (wide && layer === 1))) return;
+  STICKERS4.forEach(({p,n,id}) => {
+    if (!layers.includes(p[axis])) return;
     let point = p, direction = n;
     for (let k = 0; k < quarters; k++) {
       point = rotate(point, axis);
       direction = rotate(direction, axis);
     }
-    next[destinations.get(`${point}|${direction}`)!] = state[i];
+    next[destinations.get(`${point}|${direction}`)!] = state[id];
   });
   return next;
 }
@@ -51,10 +66,9 @@ export function fourSetup(alg: string): string {
 }
 
 export function fourFrames(alg: string): Face[][] {
-  const steps = alg.trim().split(/\s+/);
-  const solved = stickers.map(s => s.face);
-  const start = [...steps].reverse().reduce((state, token) => turn(state, token, true), solved);
+  const steps = parseAlg4(alg);
+  const start = invertMoves(steps).reduce(applyMove4, solved4());
   const frames = [start];
-  for (const token of steps) frames.push(turn(frames[frames.length-1], token, false));
-  return frames;
+  for (const move of steps) frames.push(applyMove4(frames[frames.length-1], move));
+  return frames.map(frame => frame.map(id => STICKERS4[id].face));
 }

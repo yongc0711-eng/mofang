@@ -366,7 +366,7 @@ main { padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 16px); 
 .home-decks { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
 .home-method-deck { --home-deck-height: 96px; --home-deck-expanded-height: 80px; min-width: 0; }
 [data-method="2x2"] { --method-cover: var(--cover-2x2); --method-ink: var(--ink-2x2); }
-[data-method="cfop"] { --method-cover: var(--cover-cfop); --method-ink: var(--ink-cfop); }
+[data-method="4x4"], [data-method="cfop"] { --method-cover: var(--cover-cfop); --method-ink: var(--ink-cfop); }
 [data-method="roux"] { --method-cover: var(--cover-roux); --method-ink: var(--ink-roux); }
 .home-deck-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 0; margin-bottom: 0; overflow: clip; }
 .home-deck-header h3 { margin: 0; font-size: 1.0625rem; font-weight: 600; line-height: 1.4; }
@@ -748,8 +748,9 @@ main { padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 16px); 
 .four-link small { display: block; margin-top: 4px; }
 .four-page .page-title { margin-block: 18px 8px; }
 .four-net { display: block; width: min(100%, 380px); margin: 20px auto; }
-.four-controls { display: flex; justify-content: center; align-items: center; gap: 12px; }
-.four-controls span { min-width: 80px; text-align: center; font-variant-numeric: tabular-nums; }
+.four-thumbnail { width: 58px; height: 64px; flex: none; }
+.four-link-body { flex: 1; min-width: 0; }
+.four-link-body code { display: block; margin-top: 4px; color: var(--muted); font-size: .8rem; }
 .four-alg { padding: 12px; line-height: 1.8; background: var(--surface-2); border-radius: var(--radius-card); }
 .four-setup summary { padding-block: 10px; cursor: pointer; color: var(--accent); }
 .home-results { grid-column: 1 / -1; min-width: 0; margin-bottom: 16px; }
@@ -760,7 +761,7 @@ main { padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 16px); 
 .play-head { margin-bottom: 14px; }
 .play-title-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .play-head .page-title { margin: 0; }
-.play-title-row .sandbox-size { width: 120px; flex: none; padding: 3px; border-radius: 999px; background: var(--surface-2); }
+.play-title-row .sandbox-size { width: 156px; flex: none; padding: 3px; border-radius: 999px; background: var(--surface-2); }
 .sandbox-size button { min-height: 32px; border-radius: 999px; }
 .play-title-row .sandbox-size .seg-on { background: var(--text); color: var(--bg); }
 .sandbox-layout {

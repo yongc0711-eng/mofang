@@ -64,22 +64,24 @@ test('手机底栏与宽屏侧栏切换后仍能从首页搜索进入 OLL 详情
 });
 
 test.describe('视觉冒烟', () => {
-  test('首页：三张方法封面在首屏、展开后十四入口完整、配色 44px、无横滚', async ({ page }) => {
+  test('首页：三张方法封面在首屏、展开后十五入口完整、配色 44px、无横滚', async ({ page }) => {
     await open(page, '/');
     await expect(page.getByRole('heading', { level: 1, name: '魔方公式' })).toBeVisible();
 
     const cards = page.locator('.set-card');
-    await expect(cards).toHaveCount(14);
+    await expect(cards).toHaveCount(15);
     const covers = page.locator('.home-deck-cover');
-    await expect(covers).toHaveCount(3);
+    await expect(covers).toHaveCount(4);
     for (const cover of await covers.all()) {
+      if (await cover.locator('h3').textContent() === '四阶') await cover.evaluate(el => el.scrollIntoView({block:'center'}));
       await expect(cover).toBeVisible();
       await expectAboveNav(cover, page);
     }
     await page.getByRole('button', { name: 'CFOP，展开全部分组', exact: true }).click();
     await page.getByRole('button', { name: '桥式，展开全部分组', exact: true }).click();
     await page.getByRole('button', { name: '二阶，展开全部分组', exact: true }).click();
-    for (let i = 0; i < 14; i += 1) {
+    await page.getByRole('button', { name: '四阶，展开全部分组', exact: true }).click();
+    for (let i = 0; i < 15; i += 1) {
       await cards.nth(i).evaluate(el => el.scrollIntoView({ block: 'center' }));
       await expect(cards.nth(i)).toBeVisible();
       await expectAboveNav(cards.nth(i), page);
