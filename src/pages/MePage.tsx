@@ -65,55 +65,64 @@ export function MePage() {
   };
 
   return (
-    <div className="page">
+    <div className="page profile-page">
       <h1 className="page-title">我的</h1>
-      <div className="stats">
-        {MY_CASE_FILTERS.map(({ filter, label, path }) => {
-          const cases = ALL_CASES.filter(c => matchesMyCase(c, user, filter));
-          const size = cases.length > 0 && cases.every(c => is2x2Set(c.set)) ? 2 : 3;
-          return <Link key={path} to={`/me/${path}?size=${size}`} state={{ fromMe: true }}>
-            <strong>{cases.length}</strong><span className="small">{label} <span aria-hidden="true">›</span></span>
-          </Link>;
-        })}
-      </div>
-      <h2>魔方表面</h2>
-      <div className="segmented" role="group" aria-label="魔方表面">
-        <span className="seg-thumb seg-thumb-2" aria-hidden="true" style={{ transform: `translateX(${prefs.finish === 'uv' ? 0 : 100}%)` }} />
-        <button className={prefs.finish === 'uv' ? 'seg-on' : ''} aria-pressed={prefs.finish === 'uv'} onClick={() => setDevicePrefs({ finish: 'uv' })}>
-          UV 亮面
-        </button>
-        <button className={prefs.finish === 'matte' ? 'seg-on' : ''} aria-pressed={prefs.finish === 'matte'} onClick={() => setDevicePrefs({ finish: 'matte' })}>
-          普通面
-        </button>
-      </div>
-      <p className="muted small setting-note">只对这台设备生效。手机卡顿或发热时可以选普通面。</p>
-
-      <h2>应用更新</h2>
-      {reloadWarning && <p className="small setting-note" role="status">{RELOAD_WARNING_MESSAGE}</p>}
-      <div className="button-row">
-        <button className="btn" disabled={checkingUpdate || reloading} onClick={() => void checkUpdates()}>{checkingUpdate ? '检查中…' : '检查更新'}</button>
-        <button className="btn" disabled={reloading} onClick={() => setConfirmReload(true)}>强制刷新</button>
-      </div>
-      <p className="muted small update-build">当前版本：<code>{CURRENT_BUILD_ID}</code></p>
-      {updateMessage && <p className="small setting-note" role="status">{updateMessage}</p>}
-      {confirmReload && (
-        <div className="update-confirm" role="group" aria-label="确认强制刷新">
-          <p className="small">将尝试清理本应用的离线缓存并重新加载；请先完成当前操作。进度和自定义公式会保留。</p>
-          <div className="button-row">
-            <button className="btn" disabled={reloading} onClick={() => void refresh()}>{reloading ? '正在刷新…' : '确认刷新'}</button>
-            <button className="btn" disabled={reloading} onClick={() => setConfirmReload(false)}>取消</button>
-          </div>
+      <section className="profile-progress">
+        <h2>学习进度</h2>
+        <div className="stats">
+          {MY_CASE_FILTERS.map(({ filter, label, path }) => {
+            const cases = ALL_CASES.filter(c => matchesMyCase(c, user, filter));
+            const size = cases.length > 0 && cases.every(c => is2x2Set(c.set)) ? 2 : 3;
+            return <Link key={path} to={`/me/${path}?size=${size}`} state={{ fromMe: true }}>
+              <strong>{cases.length}</strong><span className="small">{label} <span aria-hidden="true">›</span></span>
+            </Link>;
+          })}
         </div>
-      )}
-
-      <h2>备份和迁移</h2>
-      <p className="muted">进度和自定义公式只保存在这台设备的浏览器里。换设备时先导出，再到另一台设备导入。导入会覆盖那台设备上现有的数据。</p>
-      <div className="button-row">
-        <button className="btn" onClick={download}>导出备份</button>
-        <button className="btn" onClick={() => file.current?.click()}>导入备份</button>
-        <input ref={file} type="file" accept="application/json,.json" hidden onChange={(e) => onFile(e.target.files?.[0])} />
+      </section>
+      <div className="profile-settings">
+        <section className="tool-panel profile-finish">
+          <h2>魔方表面</h2>
+          <div className="segmented" role="group" aria-label="魔方表面">
+            <span className="seg-thumb seg-thumb-2" aria-hidden="true" style={{ transform: `translateX(${prefs.finish === 'uv' ? 0 : 100}%)` }} />
+            <button className={prefs.finish === 'uv' ? 'seg-on' : ''} aria-pressed={prefs.finish === 'uv'} onClick={() => setDevicePrefs({ finish: 'uv' })}>
+              UV 亮面
+            </button>
+            <button className={prefs.finish === 'matte' ? 'seg-on' : ''} aria-pressed={prefs.finish === 'matte'} onClick={() => setDevicePrefs({ finish: 'matte' })}>
+              普通面
+            </button>
+          </div>
+          <p className="muted small setting-note">只对这台设备生效。手机卡顿或发热时可以选普通面。</p>
+        </section>
+        <section className="tool-panel profile-backup">
+          <h2>备份和迁移</h2>
+          <p className="muted">进度和自定义公式只保存在这台设备的浏览器里。换设备时先导出，再到另一台设备导入。导入会覆盖那台设备上现有的数据。</p>
+          <div className="button-row">
+            <button className="btn" onClick={download}>导出备份</button>
+            <button className="btn" onClick={() => file.current?.click()}>导入备份</button>
+            <input ref={file} type="file" accept="application/json,.json" hidden onChange={(e) => onFile(e.target.files?.[0])} />
+          </div>
+          {message && <p className="muted" role="status">{message}</p>}
+        </section>
+        <section className="tool-panel profile-update">
+          <h2>应用更新</h2>
+          {reloadWarning && <p className="small setting-note" role="status">{RELOAD_WARNING_MESSAGE}</p>}
+          <div className="button-row">
+            <button className="btn" disabled={checkingUpdate || reloading} onClick={() => void checkUpdates()}>{checkingUpdate ? '检查中…' : '检查更新'}</button>
+            <button className="btn" disabled={reloading} onClick={() => setConfirmReload(true)}>强制刷新</button>
+          </div>
+          <p className="muted small update-build">当前版本：<code>{CURRENT_BUILD_ID}</code></p>
+          {updateMessage && <p className="small setting-note" role="status">{updateMessage}</p>}
+          {confirmReload && (
+            <div className="update-confirm" role="group" aria-label="确认强制刷新">
+              <p className="small">将尝试清理本应用的离线缓存并重新加载；请先完成当前操作。进度和自定义公式会保留。</p>
+              <div className="button-row">
+                <button className="btn" disabled={reloading} onClick={() => void refresh()}>{reloading ? '正在刷新…' : '确认刷新'}</button>
+                <button className="btn" disabled={reloading} onClick={() => setConfirmReload(false)}>取消</button>
+              </div>
+            </div>
+          )}
+        </section>
       </div>
-      {message && <p className="muted" role="status">{message}</p>}
     </div>
   );
 }

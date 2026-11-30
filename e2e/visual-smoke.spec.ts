@@ -91,6 +91,7 @@ test.describe('视觉冒烟', () => {
     const start = page.getByRole('button', { name: '开始练习' });
     await expect(start).toBeVisible();
     await expect(start).toBeEnabled();
+    await expectAboveNav(start, page);
 
     const colors = page.locator('#practice-colors');
     await expect(colors).toBeVisible();

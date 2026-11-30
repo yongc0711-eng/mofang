@@ -33,7 +33,11 @@ test('试转浅深色：布局避开底栏，后缀持续锁定，更多/撤销/
     await prime.click();await turn('R').click();await expect(undo).toBeEnabled();
     await expect(prime).toHaveAttribute('aria-pressed', 'true');
     await turn('U').click();await expect(undo).toBeEnabled();await expect(prime).toHaveAttribute('aria-pressed', 'true');
+    const history = page.locator('.sandbox-history');
+    await expect(history).toContainText('已转 2 步');
+    await expect(history.locator('code')).toHaveText("R' U'");
     await undo.click();await expect(queue).toHaveText('待转 0 / 16');await expect(prime).toHaveAttribute('aria-pressed', 'true');
+    await expect(history.locator('code')).toHaveText("R'");
     await more.click();await expect(more).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('.sandbox-keys button')).toHaveText(['r','l','u','d','f','b','M','E','S']);
     const double = page.getByRole('button', { name: '后缀 2', exact: true });await double.click();
@@ -41,6 +45,7 @@ test('试转浅深色：布局避开底栏，后缀持续锁定，更多/撤销/
     await turn('M').click();await expect(undo).toBeEnabled();await expect(double).toHaveAttribute('aria-pressed', 'true');
     await page.getByRole('button', { name: '复原魔方', exact: true }).click();
     await expect(undo).toBeDisabled();await expect(queue).toHaveText('待转 0 / 16');
+    await expect(history).toHaveText('已转 0 步');
     await expect(page.getByRole('button', { name: '无后缀', exact: true })).toHaveAttribute('aria-pressed', 'true');
     await more.click();await expect(page.locator('.sandbox-keys button')).toHaveText(['R','U','F','L','D','B','x','y','z']);
     await expect(page.locator('.sandbox-controls')).toBeVisible();

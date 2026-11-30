@@ -267,7 +267,7 @@ function PracticeSettings() {
   }
 
   return (
-    <div className="page">
+    <div className="page practice-setup">
       <h1 className="page-title">练习</h1>
       <div className="practice-settings-head">
         <div className="segmented practice-size" role="group" aria-label="魔方阶数">
@@ -279,69 +279,76 @@ function PracticeSettings() {
         <PracticeColorsDialog key={size} size={size} colorPools={colorPools} onChange={setColorPools} />
       </div>
 
-      <h2>公式组</h2>
-      <div className="chips" role="group" aria-label="选择公式组">
-        {availableSets.map((s) => (
-          <button key={s.id} className={`chip ${sets.includes(s.id) ? 'chip-on' : ''}`} aria-pressed={sets.includes(s.id)} onClick={() => toggleSet(s.id)}>
-            {s.name}
-          </button>
-        ))}
-      </div>
-      <p className="muted small">不选就是当前阶数的全部公式组</p>
-
-      <div className={picked.length ? 'scope-off' : ''}>
-        {/* 分组只有在单个公式组里才有意义，多个组混在一起时标签太多 */}
-        {sets.length === 1 && groups.length > 1 && (
-          <>
-            <h2>分组</h2>
-            <div className="chips wrap" role="group" aria-label="按分组筛选">
-              {['全部', ...groups].map((g) => (
-                <button key={g} className={`chip ${group === g ? 'chip-on' : ''}`} aria-pressed={group === g} onClick={() => updateScope(() => ({ group: g }))}>
-                  {g}
-                </button>
-              ))}
-            </div>
-          </>
-        )}
-        <h2>学习状态</h2>
-        <div className="chips" role="group" aria-label="按学习状态筛选">
-          {FILTERS.map((f) => (
-            <button key={f.id} className={`chip ${filter === f.id ? 'chip-on' : ''}`} aria-pressed={filter === f.id} onClick={() => updateScope(() => ({ filter: f.id }))}>
-              {f.label}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <h2>
-        只练选中的情形 {picked.length > 0 && <span className="muted small">已选 {picked.length}，会忽略上面的筛选</span>}
-      </h2>
-      <div className="button-row">
-        <button className="btn" aria-expanded={showPicker} onClick={() => updateScope(scope => ({ showPicker: !scope.showPicker }))}>
-          {showPicker ? '收起列表' : '选择情形'}
-        </button>
-        {picked.length > 0 && (
-          <button className="btn" onClick={() => updateScope(() => ({ picked: [] }))}>
-            清空选择
-          </button>
-        )}
-      </div>
-      {showPicker && (
-        <div className="chips wrap" role="group" aria-label="选择情形">
-          {candidates.map((c) => (
-            <button key={c.id} className={`chip ${picked.includes(c.id) ? 'chip-on' : ''}`} aria-pressed={picked.includes(c.id)} onClick={() => togglePick(c.id)}>
-              {c.name}
-            </button>
-          ))}
-        </div>
-      )}
-
       <div className="practice-start">
-        <SelfRecognitionOption />
-        <p className="muted">范围内共 {pool.length} 个情形。优先出“学习中”和用时最慢的。</p>
+        <div>
+          <p className="practice-pool">范围内共 {pool.length} 个情形</p>
+          <p className="small">优先出“学习中”和用时最慢的。</p>
+        </div>
         <button className="btn btn-big" disabled={pool.length === 0} onClick={() => setPracticing(true)}>
           开始练习
         </button>
+      </div>
+      <div className="practice-options">
+        <section className="tool-panel">
+          <h2>公式组</h2>
+          <div className="chips" role="group" aria-label="选择公式组">
+            {availableSets.map((s) => (
+              <button key={s.id} className={`chip ${sets.includes(s.id) ? 'chip-on' : ''}`} aria-pressed={sets.includes(s.id)} onClick={() => toggleSet(s.id)}>
+                {s.name}
+              </button>
+            ))}
+          </div>
+          <p className="muted small">不选就是当前阶数的全部公式组</p>
+
+          <div className={picked.length ? 'scope-off' : ''}>
+            {/* 分组只有在单个公式组里才有意义，多个组混在一起时标签太多 */}
+            {sets.length === 1 && groups.length > 1 && (
+              <>
+                <h2>分组</h2>
+                <div className="chips wrap" role="group" aria-label="按分组筛选">
+                  {['全部', ...groups].map((g) => (
+                    <button key={g} className={`chip ${group === g ? 'chip-on' : ''}`} aria-pressed={group === g} onClick={() => updateScope(() => ({ group: g }))}>
+                      {g}
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
+            <h2>学习状态</h2>
+            <div className="chips practice-status" role="group" aria-label="按学习状态筛选">
+              {FILTERS.map((f) => (
+                <button key={f.id} className={`chip ${filter === f.id ? 'chip-on' : ''}`} aria-pressed={filter === f.id} onClick={() => updateScope(() => ({ filter: f.id }))}>
+                  {f.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        </section>
+        <section className="tool-panel practice-pick">
+          <h2>
+            只练选中的情形 {picked.length > 0 && <span className="muted small">已选 {picked.length}，会忽略上面的筛选</span>}
+          </h2>
+          <div className="button-row">
+            <button className="btn" aria-expanded={showPicker} onClick={() => updateScope(scope => ({ showPicker: !scope.showPicker }))}>
+              {showPicker ? '收起列表' : '选择情形'}
+            </button>
+            {picked.length > 0 && (
+              <button className="btn" onClick={() => updateScope(() => ({ picked: [] }))}>
+                清空选择
+              </button>
+            )}
+          </div>
+          {showPicker && (
+            <div className="chips wrap" role="group" aria-label="选择情形">
+              {candidates.map((c) => (
+                <button key={c.id} className={`chip ${picked.includes(c.id) ? 'chip-on' : ''}`} aria-pressed={picked.includes(c.id)} onClick={() => togglePick(c.id)}>
+                  {c.name}
+                </button>
+              ))}
+            </div>
+          )}
+          <SelfRecognitionOption />
+        </section>
       </div>
     </div>
   );

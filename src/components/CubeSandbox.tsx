@@ -2,6 +2,7 @@ import { SANDBOX_PALETTE } from '../lib/colorScheme';
 import { useEffect, useRef, useState } from 'react';
 import { Sandbox, MAIN_KEYS, MORE_KEYS, TWO_KEYS, type Suffix } from '../lib/cubeSandbox';
 import { easeMove } from '../lib/timeline';
+import { movesToString } from '../lib/alg';
 import { useDevicePrefs } from '../store/devicePrefs';
 import type { CubeScene } from './CubeScene';
 
@@ -54,6 +55,10 @@ function SandboxBody({ size }: { size: 2 | 3 }) {
   return <div className="sandbox-layout" data-size={size}>
     <div className="sandbox-view">
       <div className="sandbox-stage" ref={host} role="img" aria-label="可拖动的试转魔方" />
+      {ready && <div className="sandbox-history">
+        <span>已转 {m.history.length} 步</span>
+        {m.history.length > 0 && <code aria-label="最近转动">{movesToString(m.history.slice(-4))}</code>}
+      </div>}
       {!ready && <p className="sandbox-loading" role="status">{error ? '3D 加载失败，请重新打开页面' : '正在加载魔方…'}</p>}
     </div>
     <div className="sandbox-controls">
