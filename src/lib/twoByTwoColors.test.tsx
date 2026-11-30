@@ -51,8 +51,8 @@ it('independent two-dimensional practice pool migrates, snapshots, samples unifo
   expect(initializeColorPools({ twoByTwoBottoms: ['red', 'red'] }, prefs).twoByTwoBottoms).toEqual(['red']);
   expect(() => colorCandidates('2x2', { ...copy, twoByTwoBottoms: [] })).toThrow('至少选择');
 });
-it('default three-dimensional practice remains 909 and the two-dimensional scope is exactly 126', () => {
-  for (const [size, count, names, excluded] of [[3, 909, ['OLL', 'PLL', 'CMLL', 'ZBLL'], ['CLL', 'EG-1', 'EG-2']], [2, 126, ['CLL', 'EG-1', 'EG-2'], ['OLL', 'PLL', 'CMLL', 'ZBLL']]] as const) {
+it('default three-dimensional practice remains 1211 and the two-dimensional scope is exactly 126', () => {
+  for (const [size, count, names, excluded] of [[3, 1211, ['OLL', 'PLL', 'CMLL', 'ZBLS', 'ZBLL'], ['CLL', 'EG-1', 'EG-2']], [2, 126, ['CLL', 'EG-1', 'EG-2'], ['OLL', 'PLL', 'CMLL', 'ZBLS', 'ZBLL']]] as const) {
     setUi('practice:scope', { size, sets: [], group: '全部', filter: 'all', picked: [], showPicker: false });
     const html = renderToStaticMarkup(<MemoryRouter><PracticePage /></MemoryRouter>);
     expect(html).toContain(`范围内共 ${count} 个情形`);

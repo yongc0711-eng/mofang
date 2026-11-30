@@ -84,6 +84,8 @@ export const SBLS_RULE: SetRule = {
 
 const CENTERS = S.filter((s) => s.p.filter(Boolean).length === 1).map((s) => s.id);
 const isWvMask: Mask = (id) => isF2LPiece(id) || uFace(id);
+// FR 对保留全部贴纸，顶层只看四条顶棱的顶色与中心参考色。
+const isZblsMask: Mask = (id) => isF2LPiece(id) || (uFace(id) && !isCorner(id));
 const WV_RULE: SetRule = {
   display: isWvMask,
   solve: isWvMask,
@@ -167,6 +169,14 @@ export const SET_RULES: Record<SetId, SetRule> = {
   },
   coll: COLL_RULE,
   wv: WV_RULE,
+  zbls: {
+    display: isZblsMask,
+    solve: isZblsMask,
+    preserve: (id) => isF2LPiece(id) && !isFRPair(id),
+    normalize: false,
+    preY: [0],
+    preUs: [0],
+  },
   zbll: {
     display: topLayerMask,
     solve: () => true,
@@ -295,7 +305,7 @@ export function lintCaseAlg(c: Pick<AlgCase, 'set'>, alg: string): string[] {
 /**
  * 判断合规公式能否解决该情形，部分组还允许先整体 y 转。
  * U 层调整：OLL/PLL/CMLL/COLL/ZBLL 前后都可以（前置 U 就是 AUF）；LSE 走自己的分支；
- * F2L/SBLS 只允许 post-U（做完后转 U 对齐），不允许 pre-U：它们的起始状态对 U 敏感，
+ * F2L/SBLS/ZBLS 只允许 post-U（做完后转 U 对齐），不允许 pre-U：它们的起始状态对 U 敏感，
  * 公式前面多转一下 U 等于换了另一个情形，不能算这个情形的解。
  */
 export function algSolvesCase(c: CaseRef, alg: string): boolean {
@@ -353,6 +363,9 @@ export function lintCase(c: AlgCase): string[] {
     problems.push('PLL 公式改变了顶面朝向');
   }
   if (c.set === 'coll') problems.push(...lintCollState(c.id, after, c.algs[0]));
+  if (c.set === 'zbls' && SBLS_FR_PAIR_LOCS.every((loc) => after[loc] === loc)) {
+    problems.push('ZBLS 起手的右前槽已经还原');
+  }
   if (c.set === 'zbll') {
     if (COLL_U_EDGE_TOP_LOCS.some((loc) => S[after[loc]].face !== 'U')) {
       problems.push('ZBLL 起手必须已定向四条顶棱');

@@ -8,6 +8,7 @@ import { PLL_CASES } from './pll';
 import { SBLS_CASES } from './sbls';
 import { EOLR_CASES } from './eolr';
 import { wvSet } from './wv';
+import { ZBLS_CASES } from './zbls';
 import { ZBLL_CASES } from './zbll';
 import { cllSet } from './cll';
 import { eg1Set } from './eg1';
@@ -23,6 +24,7 @@ export const SETS: CaseSet[] = [
   { id: 'pll', method: 'cfop', name: 'PLL', description: '顶层排列', expectedCount: 21, complete: true, view: 'top', cases: PLL_CASES },
   { id: 'coll', method: 'cfop', name: 'COLL', description: '顶棱色相完成时一次还原顶角（40）', expectedCount: 40, complete: true, view: 'top', cases: COLL_CASES },
   wvSet,
+  { id: 'zbls', method: 'cfop', name: 'ZBLS', description: '归位最后一对 F2L，同时定向四条顶棱', expectedCount: 302, complete: true, view: 'iso', cases: ZBLS_CASES },
   { id: 'zbll', method: 'cfop', name: 'ZBLL', description: '前两层已还原、顶棱已定向，一步还原顶层', expectedCount: 472, complete: true, view: 'top', cases: ZBLL_CASES },
   { id: 'cmll', method: 'roux', name: 'CMLL', description: '顶层四角', expectedCount: 42, complete: true, view: 'top', cases: CMLL_CASES },
   { id: 'lse', method: 'roux', name: 'LSE', description: '最后六棱', expectedCount: null, complete: true, view: 'lse', cases: LSE_CASES },

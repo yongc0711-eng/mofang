@@ -30,7 +30,7 @@ async function checkDetail(page: Page, fixture: (typeof FIXTURES)[number]) {
 test('二阶：首页入口展开，三组各 42 条列表无横滚', async ({ page }) => {
   const width = page.viewportSize()!.width;
   await page.goto('/');
-  await expect(page.locator('.home-head')).toContainText('共 1035 条公式');
+  await expect(page.locator('.home-head')).toContainText('共 1337 条公式');
 
   const deck2x2 = page.locator('.home-method-deck[data-method="2x2"]');
   await expect(deck2x2).toBeVisible();
@@ -62,7 +62,7 @@ test('二阶：深色详情页双视图 2D 与大小同步的 3D，避开底栏�
   for (const fixture of FIXTURES) await checkDetail(page, fixture);
 });
 
-test('二阶：搜索命中 126 条，练习默认三阶 909 条，切换二阶 126 条', async ({ page }) => {
+test('二阶：搜索命中 126 条，练习默认三阶 1211 条，切换二阶 126 条', async ({ page }) => {
   await page.goto('/');
   const search = page.getByRole('searchbox', { name: '搜索公式' });
   await search.fill('二阶');
@@ -72,11 +72,11 @@ test('二阶：搜索命中 126 条，练习默认三阶 909 条，切换二阶 
 
   await page.goto('/#/practice');
   const setGroup = page.getByRole('group', { name: '选择公式组', exact: true });
-  await expect(setGroup.getByRole('button')).toHaveCount(10);
+  await expect(setGroup.getByRole('button')).toHaveCount(11);
   for (const name of ['CLL', 'EG-1', 'EG-2']) {
     await expect(setGroup.getByRole('button', { name, exact: true })).toHaveCount(0);
   }
-  await expect(page.locator('.practice-start')).toContainText('范围内共 909 个情形');
+  await expect(page.locator('.practice-start')).toContainText('范围内共 1211 个情形');
   await page.getByRole('group', { name: '魔方阶数', exact: true }).getByRole('button', { name: '二阶', exact: true }).click();
   await expect(setGroup.getByRole('button')).toHaveCount(3);
   for (const name of ['CLL', 'EG-1', 'EG-2']) await expect(setGroup.getByRole('button', { name, exact: true })).toHaveCount(1);

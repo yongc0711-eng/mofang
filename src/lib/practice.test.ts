@@ -18,7 +18,7 @@ describe('练习打乱', () => {
     }
   });
   it('不加 AUF 时为等价无转体公式的逆；无外围转体的定义逐步保持不变', () => {
-    expect(CASES_3X3).toHaveLength(909);
+    expect(CASES_3X3).toHaveLength(1211);
     for (const c of CASES_3X3) {
       const s = scrambleFor(c, () => 0);
       // Explicit x-conjugation expectations, not produced by the implementation.
@@ -38,7 +38,7 @@ describe('练习打乱', () => {
       expect(parseAlg(scrambleFor(first, () => 0))).toEqual(invertMoves(parseAlg(first.algs[0])));
       expect(scrambleFor(first, () => 0.9)).toBe(scrambleFor(first, () => 0));
     }
-    expect(SETS.filter((s) => s.method !== '2x2').map((s) => s.id)).toEqual(['f2l', 'oll', 'pll', 'coll', 'wv', 'zbll', 'cmll', 'lse', 'sbls', 'eolr']);
+    expect(SETS.filter((s) => s.method !== '2x2').map((s) => s.id)).toEqual(['f2l', 'oll', 'pll', 'coll', 'wv', 'zbls', 'zbll', 'cmll', 'lse', 'sbls', 'eolr']);
   });
   it('原有 OLL/PLL/CMLL 的 AUF 与 F2L 固定起手保持不变', () => {
     const pll = getSet('pll')!.cases[0];

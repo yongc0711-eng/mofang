@@ -3,15 +3,25 @@ import { ALL_CASES, getSet } from '../data';
 import { caseState, SET_RULES } from './cases';
 import { is2x2Set } from './cases2';
 import { parseAlg } from './alg';
-import { applyMoves, invertMoves, STICKERS } from './cube';
+import { applyMoves, invertMoves, STICKERS, type State } from './cube';
 import { scrambleFor } from './practice';
 import { sampleTarget } from './practiceSample';
 
 const CASES_3X3 = ALL_CASES.filter((c) => !is2x2Set(c.set));
+const lower = STICKERS.filter(s => s.p[1] < 1);
+const topEdges = STICKERS.filter(s => s.face === 'U' && s.p.filter(Boolean).length === 2);
+const topCorners = STICKERS.filter(s => s.face === 'U' && s.p.every(Boolean));
+function zblsRecognition(state: State) {
+  return state.map(id => {
+    const s = STICKERS[id];
+    if (s.p[1] < 1) return id;
+    return s.face === 'U' && s.p.filter(Boolean).length === 2 ? '顶棱顶色' : null;
+  });
+}
 
 describe('T37 target sampler preserves selected stage and case, independently of solver', () => {
   it('keeps all 2x2 sets outside the 54-sticker sampler (they use their own sampler)', () => {
-    expect(CASES_3X3).toHaveLength(909);
+    expect(CASES_3X3).toHaveLength(1211);
     for (const setId of ['cll', 'eg1', 'eg2'] as const) {
       const sampleCase = getSet(setId)!.cases[0];
       expect(() => sampleTarget(sampleCase, '')).toThrow(`三阶出题器不接受二阶公式组：${setId}`);
@@ -24,6 +34,18 @@ describe('T37 target sampler preserves selected stage and case, independently of
           const sample = sampleTarget(c, scrambleFor(c, () => rand), () => variation);
           const unauf = applyMoves(sample.state, invertMoves(parseAlg(sample.auf)));
           const reference = caseState(c);
+          if (c.set === 'zbls') {
+            const followups = getSet('zbll')!.cases;
+            expect(sample.auf).toBe('');
+            expect(sample.variation).toBe(Math.floor(variation * followups.length));
+            expect(zblsRecognition(sample.state)).toEqual(zblsRecognition(reference));
+            const end = applyMoves(sample.state, parseAlg(c.algs[0]));
+            expect(end).toEqual(caseState(followups[sample.variation]));
+            expect(lower.every(s => end[s.id] === s.id)).toBe(true);
+            expect(topEdges.every(s => STICKERS[end[s.id]].face === 'U')).toBe(true);
+            expect(topCorners.some(s => STICKERS[end[s.id]].face !== 'U')).toBe(true);
+            continue;
+          }
           if (c.set === 'wv') expect(sample.variation).toBe(0);
           if (c.set === 'coll' || c.set === 'zbll') {
             expect(sample.variation).toBe(0);

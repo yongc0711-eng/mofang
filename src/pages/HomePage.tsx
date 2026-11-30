@@ -31,6 +31,7 @@ const COVER: Record<SetId, string> = {
   pll: 'pll-t',
   coll: 'coll-as-1',
   wv: 'wv-1',
+  zbls: 'zbls-1-1',
   zbll: 'zbll-t-1',
   cmll: 'cmll-s-1',
   lse: 'lse-eo-7',

@@ -17,15 +17,15 @@ it('首页固定为三叠卡，旧的 ?cards / ?tone 实验开关不再生效', 
   expect(render('/?cards=c')).toBe(html);
 });
 
-it('保留十三个方法入口、图解、说明、掌握数与进度', () => {
+it('保留十四个方法入口、图解、说明、掌握数与进度', () => {
   const html = render();
-  for (const id of ['f2l', 'oll', 'pll', 'coll', 'wv', 'zbll', 'cmll', 'lse', 'sbls', 'eolr', 'cll', 'eg1', 'eg2']) expect(html).toContain(`href="/set/${id}"`);
-  expect(html.match(/class="set-card"/g)).toHaveLength(13);
-  expect(html.match(/class="diagram"/g)).toHaveLength(12);
+  for (const id of ['f2l', 'oll', 'pll', 'coll', 'wv', 'zbls', 'zbll', 'cmll', 'lse', 'sbls', 'eolr', 'cll', 'eg1', 'eg2']) expect(html).toContain(`href="/set/${id}"`);
+  expect(html.match(/class="set-card"/g)).toHaveLength(14);
+  expect(html.match(/class="diagram"/g)).toHaveLength(13);
   expect(html.match(/class="diagram eolr-diagram"/g)).toHaveLength(1);
-  expect(html.match(/class="progress" aria-hidden="true"/g)).toHaveLength(13);
-  expect(html.match(/已掌握 0 \/ /g)).toHaveLength(13);
-  expect(html.match(/class="home-deck-expand"/g)).toHaveLength(16);
+  expect(html.match(/class="progress" aria-hidden="true"/g)).toHaveLength(14);
+  expect(html.match(/已掌握 0 \/ /g)).toHaveLength(14);
+  expect(html.match(/class="home-deck-expand"/g)).toHaveLength(17);
   for (const set of SETS) {
     expect(html).toContain(set.name);
     expect(html).toContain(set.description);
@@ -48,8 +48,8 @@ it('公式库先显示二阶纯文字封面，三阶标题下是 CFOP 与桥式'
   expect(covers[0][1]).toContain('3 组 · 126 个情形');
   expect(covers[0][1]).toContain('CLL · EG-1 · EG-2');
   expect(covers[1][1]).toContain('<h3>CFOP</h3>');
-  expect(covers[1][1]).toContain('6 组 · 658 个情形');
-  expect(covers[1][1]).toContain('F2L · OLL · PLL · COLL · WV · ZBLL');
+  expect(covers[1][1]).toContain('7 组 · 960 个情形');
+  expect(covers[1][1]).toContain('F2L · OLL · PLL · COLL · WV · ZBLS · ZBLL');
   expect(covers[2][1]).toContain('<h3>桥式</h3>');
   expect(covers[2][1]).toContain('4 组 · 251 个情形');
   expect(covers[2][1]).toContain('CMLL · LSE · SBLS · EOLR');
@@ -60,11 +60,11 @@ it('公式库先显示二阶纯文字封面，三阶标题下是 CFOP 与桥式'
   for (const [, body] of covers) expect(body).not.toContain('class="diagram"');
 });
 
-it('十三个链接按二阶、CFOP、桥式排序；展开和进入是相邻独立控件', () => {
+it('十四个链接按二阶、CFOP、桥式排序；展开和进入是相邻独立控件', () => {
   const html = render();
   const links = [...html.matchAll(/href="\/set\/([a-z0-9]+)"/g)].map(match => match[1]);
-  expect(links).toEqual(['cll', 'eg1', 'eg2', 'f2l', 'oll', 'pll', 'coll', 'wv', 'zbll', 'cmll', 'lse', 'sbls', 'eolr']);
-  expect([...html.matchAll(/<a[^>]*class="set-card"[^>]*>([\s\S]*?)<\/a>/g)]).toHaveLength(13);
+  expect(links).toEqual(['cll', 'eg1', 'eg2', 'f2l', 'oll', 'pll', 'coll', 'wv', 'zbls', 'zbll', 'cmll', 'lse', 'sbls', 'eolr']);
+  expect([...html.matchAll(/<a[^>]*class="set-card"[^>]*>([\s\S]*?)<\/a>/g)]).toHaveLength(14);
   for (const [, content] of html.matchAll(/<a[^>]*class="set-card"[^>]*>([\s\S]*?)<\/a>/g)) expect(content).not.toContain('<button');
-  expect(html.match(/inert=""/g)).toHaveLength(16); // 十三张未翻到的分组卡和三条收起标题
+  expect(html.match(/inert=""/g)).toHaveLength(17); // 十四张未翻到的分组卡和三条收起标题
 });

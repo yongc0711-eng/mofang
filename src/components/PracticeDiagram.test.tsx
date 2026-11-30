@@ -19,7 +19,7 @@ it('T37 green-bottom PLL T diagram renders the actual U-prime terminal state', (
 
 const sets3x3 = SETS.filter(set => !is2x2Set(set.id));
 it('T37 diagram coverage includes every three-dimensional case', () => {
-  expect(sets3x3.flatMap(set => set.cases)).toHaveLength(909);
+  expect(sets3x3.flatMap(set => set.cases)).toHaveLength(1211);
 });
 
 for (const set of sets3x3) {

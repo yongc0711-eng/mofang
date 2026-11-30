@@ -84,8 +84,8 @@ describe('T33 外面的图解跟主公式对齐', () => {
     expect(card(c)).toContain(diagram(c));
   });
 
-  // 大组按顶角形状拆开，仍逐条核对所有情形（D26）。
-  const diagramGroups = SETS.flatMap(set => set.id === 'zbll'
+  // 大组按情形分组拆开，仍逐条核对所有情形（D26）。
+  const diagramGroups = SETS.flatMap(set => set.id === 'zbll' || set.id === 'zbls'
     ? [...new Set(set.cases.map(c => c.group))].map(group => ({
         name: `${set.name} ${group}`, cases: set.cases.filter(c => c.group === group),
       }))
@@ -97,9 +97,9 @@ describe('T33 外面的图解跟主公式对齐', () => {
     });
   }
 
-  it('全部情形共 1035 条，且逐组之和相等', () => {
-    expect(ALL_CASES).toHaveLength(1035);
-    expect(SETS.reduce((n, s) => n + s.cases.length, 0)).toBe(1035);
+  it('全部情形共 1337 条，且逐组之和相等', () => {
+    expect(ALL_CASES).toHaveLength(1337);
+    expect(SETS.reduce((n, s) => n + s.cases.length, 0)).toBe(1337);
   });
 
   it('viewForPrimary：主公式就是 algs[0] 时原样返回同一个对象，不解析', () => {
@@ -146,8 +146,8 @@ describe('T33 外面的图解跟主公式对齐', () => {
     expect(r.scramble).toBe(scrambleFor(aa, () => 0));
   });
 
-  it('练习：无主公式（alg 就是 algs[0]）时和改动前一样（三阶全部 909 条，二阶独立接入）', () => {
-    expect(CASES_3X3).toHaveLength(909);
+  it('练习：无主公式（alg 就是 algs[0]）时和改动前一样（三阶全部 1211 条，二阶独立接入）', () => {
+    expect(CASES_3X3).toHaveLength(1211);
     for (const c of CASES_3X3) {
       const r = practiceViewFor(c, c.algs[0], () => 0);
       expect(r.view).toBe(c);

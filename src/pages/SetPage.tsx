@@ -55,6 +55,12 @@ export function SetPage() {
         </h1>
       </header>
       {set.method === '2x2' && <p className="set-advanced"><Link className="chip" to={`/practice?set=${set.id}`}>练习 {set.name}</Link></p>}
+      {set.id === 'zbls' && (
+        <div className="set-advanced">
+          <Link className="chip" to="/practice?set=zbls">练习 ZBLS</Link>
+          <p className="muted small">最后一槽放在右前方。顶面十字完成后，进入<Link className="link-btn" to="/set/zbll">ZBLL</Link>。</p>
+        </div>
+      )}
       {set.id === 'zbll' && (
         <div className="set-advanced">
           <Link className="chip" to="/practice?set=zbll">练习 ZBLL</Link>

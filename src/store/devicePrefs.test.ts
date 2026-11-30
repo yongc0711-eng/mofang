@@ -421,7 +421,7 @@ describe('底面颜色：2D 和 3D 共用同一个映射，切换后一致', () 
 
   it('白色且不传 mask：除 OLL 外和以前的 displayColors 完全一样（三阶所有情形）；OLL 默认是顶层 9 张', () => {
     const cases3x3 = ALL_CASES.filter((c) => !is2x2Set(c.set));
-    expect(cases3x3).toHaveLength(909);
+    expect(cases3x3).toHaveLength(1211);
     for (const c of cases3x3) {
       if (c.set === 'oll') {
         expect(diagramColors(c, null, 'white'), c.id).toEqual(diagramColors(c, ollTopMask, 'white'));

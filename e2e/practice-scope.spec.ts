@@ -1,4 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
+import { getCase } from '../src/data';
+import { caseState } from '../src/lib/cases';
+import { verifySetup } from '../src/lib/practiceTarget';
 import type { PracticeSession } from '../src/lib/practiceSession';
 
 const button = (page: Page, group: string, name: string) => page
@@ -16,6 +19,48 @@ const clearCases = (page: Page) => page.getByRole('button', { name: '清空选�
 async function expectCount(page: Page, count: number) {
   await expect(page.locator('.practice-start')).toContainText(`范围内共 ${count} 个情形`);
 }
+
+test('ZBLS 可按最后一对的 F2L 类型选题、刷新同一打乱并记录用时', async ({ page }) => {
+  await page.goto('/#/set/zbls');
+  await page.getByRole('link', { name: '练习 ZBLS', exact: true }).click();
+  await expect(set(page, 'ZBLS')).toHaveAttribute('aria-pressed', 'true');
+  await expectCount(page, 302);
+  await group(page, 'F2L 1').click();
+  await expectCount(page, 8);
+  await chooseCases(page).click();
+  await picked(page, 'ZBLS 1-1').click();
+  await expectCount(page, 1);
+  await page.getByRole('button', { name: '开始练习', exact: true }).click();
+  const practice = page.locator('.practice');
+  const scramble = page.locator('.practice-scramble code');
+  await expect(practice).toHaveAttribute('data-phase', 'ready');
+  await expect(scramble).toHaveText(/\S/);
+  const before = await scramble.innerText();
+  const session = (): Promise<PracticeSession | null> => page.evaluate(() => JSON.parse(localStorage.getItem('mofang.practice.v1') ?? 'null'));
+  await expect.poll(async () => (await session())?.question.id).toBe('zbls-1-1');
+  const original = (await session())!;
+  const diagramState = caseState(getCase('zbls-1-1')!);
+  expect(original.poolIds).toEqual(['zbls-1-1']);
+  expect(verifySetup(original.question.prepared)).toBe(true);
+  expect(original.question.prepared!.state).not.toEqual(diagramState);
+  await page.reload();
+  await expect(practice).toHaveAttribute('data-phase', 'ready');
+  await expect(scramble).toHaveText(before);
+  await page.locator('.practice-pad').focus();
+  await page.keyboard.press('Enter');
+  await expect(practice).toHaveAttribute('data-phase', 'running');
+  await page.keyboard.press('Enter');
+  await expect(practice).toHaveAttribute('data-phase', 'done');
+  const detail = page.getByRole('link', { name: '查看详情', exact: true });
+  await expect(detail).toHaveAttribute('href', '#/case/zbls-1-1');
+  await detail.click();
+  await page.getByRole('link', { name: '练这题', exact: true }).click();
+  await page.getByRole('button', { name: '结束原练习，练这题', exact: true }).click();
+  await expect(practice).toHaveAttribute('data-phase', 'ready');
+  await expect.poll(async () => (await session())?.singleCase).toBe(true);
+  const single = (await session())!;
+  expect(single.question.prepared?.state).toEqual(diagramState);
+});
 
 test('ZBLL 组练习可按角形筛选，刷新后保留同一打乱与范围', async ({ page }) => {
   await page.goto('/#/practice?set=zbll');
