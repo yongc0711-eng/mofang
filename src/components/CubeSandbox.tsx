@@ -6,6 +6,13 @@ import { movesToString } from '../lib/alg';
 import { useDevicePrefs } from '../store/devicePrefs';
 import type { CubeScene } from './CubeScene';
 
+const keyLabels = {
+  R: '右面', U: '顶面', F: '前面', L: '左面', D: '底面', B: '后面',
+  x: '绕 X 轴', y: '绕 Y 轴', z: '绕 Z 轴',
+  r: '右两层', l: '左两层', u: '上两层', d: '下两层', f: '前两层', b: '后两层',
+  M: '左右中层', E: '上下中层', S: '前后中层',
+} satisfies Record<(typeof MAIN_KEYS | typeof MORE_KEYS)[number], string>;
+
 export function CubeSandbox({ size = 3 }: { size?: 2 | 3 }) {
   return <SandboxBody key={size} size={size} />;
 }
@@ -60,6 +67,7 @@ function SandboxBody({ size }: { size: 2 | 3 }) {
         {m.history.length > 0 && <code aria-label="最近转动">{movesToString(m.history.slice(-4))}</code>}
       </div>}
       {!ready && <p className="sandbox-loading" role="status">{error ? '3D 加载失败，请重新打开页面' : '正在加载魔方…'}</p>}
+      <p className="sandbox-gesture">拖动魔方换视角，双击回正</p>
     </div>
     <div className="sandbox-controls">
       <div className="sandbox-toolbar">
@@ -72,7 +80,12 @@ function SandboxBody({ size }: { size: 2 | 3 }) {
         {size === 3 && <button type="button" className="btn sandbox-more" aria-label="切换更多转法" aria-pressed={more} onClick={() => setMore(!more)}>{more ? '基础转法' : '更多转法'}<svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true"><path d="m6 4 4 4-4 4" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg></button>}
       </div>
       <div className="sandbox-keys">
-        {(size === 2 ? TWO_KEYS : more ? MORE_KEYS : MAIN_KEYS).map(key => <button type="button" className="btn" key={key} aria-label={`转动 ${key}`} disabled={!ready || m.pending >= 16} onClick={() => { if (m.press(key)) run(); }}>{key}</button>)}
+        {(size === 2 ? TWO_KEYS : more ? MORE_KEYS : MAIN_KEYS).map(key => (
+          <button type="button" className="btn" key={key} aria-label={`转动 ${key}`} aria-description={keyLabels[key]}
+            disabled={!ready || m.pending >= 16} onClick={() => { if (m.press(key)) run(); }}>
+            <b>{key}</b><small>{keyLabels[key]}</small>
+          </button>
+        ))}
       </div>
       <div className="sandbox-footer">
         <div className="sandbox-actions">

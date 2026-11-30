@@ -12,7 +12,6 @@ export function PlayPage() {
             aria-pressed={size === n} title="切换后复原魔方" onClick={() => setSize(n)}>{n === 2 ? '二阶' : '三阶'}</button>)}
         </div>
       </div>
-      <p className="muted small">点字母转一步；拖动魔方换视角，双击回正</p>
     </header>
     <CubeSandbox size={size} />
   </div>;
