@@ -84,25 +84,29 @@ describe('T33 外面的图解跟主公式对齐', () => {
     expect(card(c)).toContain(diagram(c));
   });
 
-  // 下面两组按公式组拆开：断言语义和逐条遍历与原来完全相同，只是把一个 563 条的
-  // 大循环拆成 12 个小循环——整套并行跑时单条用例不会再顶到 5s 上限（见 D26）。
-  for (const set of SETS) {
+  // 大组按顶角形状拆开，仍逐条核对所有情形（D26）。
+  const diagramGroups = SETS.flatMap(set => set.id === 'zbll'
+    ? [...new Set(set.cases.map(c => c.group))].map(group => ({
+        name: `${set.name} ${group}`, cases: set.cases.filter(c => c.group === group),
+      }))
+    : [{ name: set.name, cases: set.cases }]);
+  for (const set of diagramGroups) {
     it(`CaseCard：无主公式时和改动前完全一致（${set.name}）`, () => {
       expect(set.cases.length).toBeGreaterThan(0);
       for (const c of set.cases) expect(card(c)).toContain(diagram(c));
     });
   }
 
-  it('全部情形共 563 条，且逐组之和相等', () => {
-    expect(ALL_CASES).toHaveLength(563);
-    expect(SETS.reduce((n, s) => n + s.cases.length, 0)).toBe(563);
+  it('全部情形共 1035 条，且逐组之和相等', () => {
+    expect(ALL_CASES).toHaveLength(1035);
+    expect(SETS.reduce((n, s) => n + s.cases.length, 0)).toBe(1035);
   });
 
   it('viewForPrimary：主公式就是 algs[0] 时原样返回同一个对象，不解析', () => {
     for (const c of ALL_CASES) expect(viewForPrimary(c, c.algs[0])).toBe(c);
   });
 
-  for (const set of SETS) {
+  for (const set of diagramGroups) {
     it(`带前置 U 的主公式下 viewForPrimary 和渲染都不抛错（${set.name}）`, () => {
       for (const c of set.cases) {
         for (const alg of [withPreU(c), c.algs[c.algs.length - 1], 'not an alg ((']) {
@@ -142,8 +146,8 @@ describe('T33 外面的图解跟主公式对齐', () => {
     expect(r.scramble).toBe(scrambleFor(aa, () => 0));
   });
 
-  it('练习：无主公式（alg 就是 algs[0]）时和改动前一样（三阶全部 437 条，二阶独立接入）', () => {
-    expect(CASES_3X3).toHaveLength(437);
+  it('练习：无主公式（alg 就是 algs[0]）时和改动前一样（三阶全部 909 条，二阶独立接入）', () => {
+    expect(CASES_3X3).toHaveLength(909);
     for (const c of CASES_3X3) {
       const r = practiceViewFor(c, c.algs[0], () => 0);
       expect(r.view).toBe(c);

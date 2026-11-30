@@ -1,7 +1,7 @@
 import { useContentReveal } from '../lib/useContentReveal';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { CaseCard } from '../components/CaseCard';
+import { CaseList } from '../components/CaseList';
 import { CategoryPicker } from '../components/CategoryPicker';
 import { getSet, METHODS } from '../data';
 import { getUi, setUi } from '../lib/uiState';
@@ -55,6 +55,12 @@ export function SetPage() {
         </h1>
       </header>
       {set.method === '2x2' && <p className="set-advanced"><Link className="chip" to={`/practice?set=${set.id}`}>练习 {set.name}</Link></p>}
+      {set.id === 'zbll' && (
+        <div className="set-advanced">
+          <Link className="chip" to="/practice?set=zbll">练习 ZBLL</Link>
+          <p className="muted small">顶角也已定向时，查看<Link className="link-btn" to="/set/pll">PLL（21 个情形）</Link>。</p>
+        </div>
+      )}
       {set.id === 'lse' && <p className="set-advanced"><Link className="chip" to="/set/eolr">进阶技巧：EOLR（4a+4b 合并）51 式 →</Link></p>}
       {set.id === 'eolr' && <p className="muted small">粗框表示坏棱，实心与空心标记表示 LR 棱在可见面与背面。BAD CASE 可优先按常规 EO 化归。<Link to="/set/lse">返回基础 LSE</Link> · <Link to="/practice?set=eolr">练习 EOLR</Link></p>}
       <div className="chips set-status-filter" role="group" aria-label="按学习状态筛选">
@@ -71,11 +77,7 @@ export function SetPage() {
         <p className="set-count" role="status">{cases.length} 个情形</p>
       </div>
       {cases.length ? (
-        <div ref={results} className="case-grid">
-          {cases.map((c) => (
-            <CaseCard key={c.id} c={c} />
-          ))}
-        </div>
+        <CaseList ref={results} cases={cases} memoryKey={`list-limit:${set.id}`} filterKey={JSON.stringify([filter, group])} />
       ) : (
         <div ref={results} className="set-empty">
           <p>没有符合条件的情形</p>

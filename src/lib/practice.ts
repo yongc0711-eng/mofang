@@ -4,8 +4,14 @@ import { is2x2Set } from './cases2';
 import { type AlgCase, type LearnStatus, type SetId, type UserData } from '../types';
 
 /** 只有顶层整体转动不改变情形的公式组才加随机 AUF；F2L、LSE 和 SBLS 的起始状态对 U 敏感 */
-const AUF_SETS: SetId[] = ['oll', 'pll', 'cmll', 'coll'];
-const AUFS = ['', 'U', "U'", 'U2'];
+const AUF_SETS: SetId[] = ['oll', 'pll', 'cmll', 'coll', 'zbll'];
+const AUFS = ['', 'U', "U'", 'U2'] as const;
+const FIXED_AUF = [''] as const;
+
+export function practiceAufs(c: AlgCase): readonly string[] {
+  if (c.setup !== undefined) return c.set === 'eolr' && c.targetTier === 'tier2' ? AUFS : FIXED_AUF;
+  return AUF_SETS.includes(c.set) ? AUFS : FIXED_AUF;
+}
 
 const isRotation = (m: Move) => 'xyz'.includes(m.base);
 // Reuse the engine's exact move permutations instead of changing its coordinate
@@ -43,13 +49,10 @@ function withoutOuterRotations(moves: Move[], id: string): Move[] {
  */
 export function scrambleFor(c: AlgCase, rand: () => number = Math.random): string {
   if (is2x2Set(c.set)) return movesToString(invertMoves(parseAlg(c.algs[0])));
-  if (c.setup !== undefined) {
-    const auf = c.set === 'eolr' && c.targetTier === 'tier2' ? AUFS[Math.min(3,Math.max(0,Math.floor(rand() * 4)))] : '';
-    return [auf,movesToString(parseAlg(c.setup))].filter(Boolean).join(' ');
-  }
-  const inv: Move[] = invertMoves(withoutOuterRotations(parseAlg(c.algs[0]), c.id));
-  const auf = AUF_SETS.includes(c.set) ? AUFS[Math.floor(rand() * AUFS.length)] : '';
-  return [auf, movesToString(inv)].filter(Boolean).join(' ');
+  const options = practiceAufs(c);
+  const index = options.length === 1 ? 0 : Math.min(options.length - 1, Math.max(0, Math.floor(rand() * options.length)));
+  const setup = c.setup !== undefined ? parseAlg(c.setup) : invertMoves(withoutOuterRotations(parseAlg(c.algs[0]), c.id));
+  return [options[index], movesToString(setup)].filter(Boolean).join(' ');
 }
 
 const STATUS_WEIGHT: Record<LearnStatus, number> = { learning: 3, none: 1, mastered: 0.5 };

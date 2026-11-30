@@ -96,14 +96,16 @@ describe('各处图解的底色：默认白色不改变现有颜色；top 视图
   const render = (c: (typeof ALL_CASES)[number], view: 'top' | 'iso' | 'lse', bottom?: BottomColor) =>
     renderToStaticMarkup(createElement(CaseDiagram, { c, view, bottom }));
 
-  it('默认（不传）和白色逐字相同：卡片、练习页用的是每组自己的视图，覆盖全部三阶情形', () => {
-    const sets3x3 = SETS.filter((s) => s.method !== '2x2');
-    expect(sets3x3).toHaveLength(9);
-    for (const s of sets3x3) {
-      if (s.view === 'top2' || s.view === 'both2') throw new Error(`unexpected 2x2 view: ${s.id}`);
-      for (const c of s.cases) expect(render(c, s.view, 'white'), c.id).toBe(render(c, s.view));
-    }
+  const sets3x3 = SETS.filter((s) => s.method !== '2x2');
+  it('卡片和练习页的底色对照覆盖所有三阶公式组', () => {
+    expect(sets3x3).toHaveLength(10);
   });
+  for (const s of sets3x3) {
+    it.each([...new Set(s.cases.map(c => c.group))])(`${s.id} / %s：每个情形默认（不传）和白色逐字相同`, group => {
+      if (s.view === 'top2' || s.view === 'both2') throw new Error(`unexpected 2x2 view: ${s.id}`);
+      for (const c of s.cases.filter(c => c.group === group)) expect(render(c, s.view, 'white'), c.id).toBe(render(c, s.view));
+    });
+  }
 
   it('首页封面（LSE 用 top 视图）：默认与白色一致', () => {
     for (const id of ['f2l-5', 'oll-27', 'pll-t', 'cmll-s-1', 'lse-eo-7']) {

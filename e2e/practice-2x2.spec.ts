@@ -11,7 +11,7 @@ for (const scheme of ['light', 'dark'] as const) {
     await page.goto('/#/practice');
     const sizes = page.getByRole('group', { name: '魔方阶数', exact: true });
     const scope = page.getByRole('group', { name: '选择公式组', exact: true });
-    await expect(page.locator('.practice-start')).toContainText('437 个情形');
+    await expect(page.locator('.practice-start')).toContainText('909 个情形');
     await sizes.getByRole('button', { name: '二阶', exact: true }).click();
     await expect(scope.getByRole('button')).toHaveText(['CLL', 'EG-1', 'EG-2']);
     await expect(page.locator('.practice-start')).toContainText('126 个情形');
@@ -30,8 +30,8 @@ for (const scheme of ['light', 'dark'] as const) {
     await page.keyboard.press('Escape');
     await expect(page.locator('#practice-colors')).toBeFocused();
     await sizes.getByRole('button', { name: '三阶', exact: true }).click();
-    await expect(scope.getByRole('button')).toHaveCount(9);
-    await expect(page.locator('.practice-start')).toContainText('437 个情形');
+    await expect(scope.getByRole('button')).toHaveCount(10);
+    await expect(page.locator('.practice-start')).toContainText('909 个情形');
     await page.locator('#practice-colors').click();
     await expect(dialog.getByRole('tab')).toHaveText(['CFOP', 'Roux']);
     await expect(dialog.getByRole('button', { name: 'cfop 练习底色白色', exact: true })).toHaveAttribute('aria-pressed', 'true');

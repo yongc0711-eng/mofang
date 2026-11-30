@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import type { PracticeSession } from '../src/lib/practiceSession';
 
 const button = (page: Page, group: string, name: string) => page
   .getByRole('group', { name: group, exact: true })
@@ -15,6 +16,27 @@ const clearCases = (page: Page) => page.getByRole('button', { name: '清空选�
 async function expectCount(page: Page, count: number) {
   await expect(page.locator('.practice-start')).toContainText(`范围内共 ${count} 个情形`);
 }
+
+test('ZBLL 组练习可按角形筛选，刷新后保留同一打乱与范围', async ({ page }) => {
+  await page.goto('/#/practice?set=zbll');
+  await expect(set(page, 'ZBLL')).toHaveAttribute('aria-pressed', 'true');
+  await expectCount(page, 472);
+  await group(page, 'T').click();
+  await expectCount(page, 72);
+  await page.getByRole('button', { name: '开始练习' }).click();
+  const scramble = page.locator('.practice-scramble code');
+  await expect(scramble).toBeVisible();
+  const before = await scramble.innerText();
+  const session = (): Promise<PracticeSession> => page.evaluate(() => JSON.parse(localStorage.getItem('mofang.practice.v1')!));
+  const saved = await session();
+  expect(saved.poolIds).toHaveLength(72);
+  expect(saved.poolIds.every(id => id.startsWith('zbll-t-'))).toBe(true);
+  expect(saved.poolIds).toContain(saved.question.id);
+  expect(saved.question.scramble).toBe(before);
+  await page.reload();
+  await expect(scramble).toHaveText(before);
+  expect((await session()).question.id).toBe(saved.question.id);
+});
 
 test('切换阶数与离开页面后各自恢复公式组、分组、学习状态和手选情形', async ({ page }) => {
   await page.goto('/#/practice');

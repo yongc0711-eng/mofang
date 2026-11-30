@@ -167,6 +167,14 @@ export const SET_RULES: Record<SetId, SetRule> = {
   },
   coll: COLL_RULE,
   wv: WV_RULE,
+  zbll: {
+    display: topLayerMask,
+    solve: () => true,
+    preserve: isF2LPiece,
+    normalize: true,
+    preY: [0, 1, 2, 3],
+    preUs: [0, 1, 2, 3],
+  },
   cmll: {
     display: (id) => isRouxBlock(id) || isCorner(id),
     solve: (id) => isRouxBlock(id) || isCorner(id),
@@ -286,7 +294,7 @@ export function lintCaseAlg(c: Pick<AlgCase, 'set'>, alg: string): string[] {
 
 /**
  * 判断合规公式能否解决该情形，部分组还允许先整体 y 转。
- * U 层调整：OLL/PLL/CMLL/COLL 前后都可以（前置 U 就是 AUF）；LSE 走自己的分支；
+ * U 层调整：OLL/PLL/CMLL/COLL/ZBLL 前后都可以（前置 U 就是 AUF）；LSE 走自己的分支；
  * F2L/SBLS 只允许 post-U（做完后转 U 对齐），不允许 pre-U：它们的起始状态对 U 敏感，
  * 公式前面多转一下 U 等于换了另一个情形，不能算这个情形的解。
  */
@@ -345,6 +353,14 @@ export function lintCase(c: AlgCase): string[] {
     problems.push('PLL 公式改变了顶面朝向');
   }
   if (c.set === 'coll') problems.push(...lintCollState(c.id, after, c.algs[0]));
+  if (c.set === 'zbll') {
+    if (COLL_U_EDGE_TOP_LOCS.some((loc) => S[after[loc]].face !== 'U')) {
+      problems.push('ZBLL 起手必须已定向四条顶棱');
+    }
+    if (COLL_U_CORNER_TOP_LOCS.every((loc) => S[after[loc]].face === 'U')) {
+      problems.push('顶角已全部定向的情形归入 PLL');
+    }
+  }
   if (c.set === 'sbls') problems.push(...lintSblsState(c.id, after, c.algs));
   if (c.set === 'wv') problems.push(...lintWvState(c.id, after));
   if (c.set === 'lse') {

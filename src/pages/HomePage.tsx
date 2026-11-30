@@ -7,7 +7,8 @@ import { useUiValue } from '../lib/uiState';
 import { HomeMethodDeck } from '../components/HomeMethodDeck';
 import { CaseDiagram } from '../components/CaseDiagram';
 import { CaseDiagram2 } from '../components/CaseDiagram2';
-import { CaseCard, viewForPrimary } from '../components/CaseCard';
+import { viewForPrimary } from '../components/CaseCard';
+import { CaseList } from '../components/CaseList';
 import { ALL_CASES, METHODS, SETS, getCase } from '../data';
 import { diagramColors2, is2x2Set } from '../lib/cases2';
 import { useDevicePrefs } from '../store/devicePrefs';
@@ -30,6 +31,7 @@ const COVER: Record<SetId, string> = {
   pll: 'pll-t',
   coll: 'coll-as-1',
   wv: 'wv-1',
+  zbll: 'zbll-t-1',
   cmll: 'cmll-s-1',
   lse: 'lse-eo-7',
   sbls: 'sbls-u-ub',
@@ -110,9 +112,7 @@ export function HomePage() {
           </div>
           <div ref={resultMotion}>
             {!results.length && <p className="empty">没有匹配的公式</p>}
-            <div className="case-grid">
-              {results.map((c) => <CaseCard key={c.id} c={c} />)}
-            </div>
+            <CaseList cases={results} memoryKey={`search-limit:${key}`} filterKey={JSON.stringify([query, searchSize])} />
           </div>
         </section>
       )}

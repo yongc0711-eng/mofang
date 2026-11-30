@@ -11,7 +11,7 @@ const CASES_3X3 = ALL_CASES.filter((c) => !is2x2Set(c.set));
 
 describe('T37 target sampler preserves selected stage and case, independently of solver', () => {
   it('keeps all 2x2 sets outside the 54-sticker sampler (they use their own sampler)', () => {
-    expect(CASES_3X3).toHaveLength(437);
+    expect(CASES_3X3).toHaveLength(909);
     for (const setId of ['cll', 'eg1', 'eg2'] as const) {
       const sampleCase = getSet(setId)!.cases[0];
       expect(() => sampleTarget(sampleCase, '')).toThrow(`三阶出题器不接受二阶公式组：${setId}`);
@@ -25,7 +25,7 @@ describe('T37 target sampler preserves selected stage and case, independently of
           const unauf = applyMoves(sample.state, invertMoves(parseAlg(sample.auf)));
           const reference = caseState(c);
           if (c.set === 'wv') expect(sample.variation).toBe(0);
-          if (c.set === 'coll') {
+          if (c.set === 'coll' || c.set === 'zbll') {
             expect(sample.variation).toBe(0);
             expect(sample.auf).toBe(['', 'U', "U'", 'U2'][[0, 0.3, 0.6, 0.9].indexOf(rand)]);
           }
