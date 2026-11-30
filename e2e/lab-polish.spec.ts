@@ -39,7 +39,7 @@ test('试转浅深色：布局避开底栏，后缀持续锁定，更多/撤销/
     await undo.click();await expect(queue).toHaveText('待转 0 / 16');await expect(prime).toHaveAttribute('aria-pressed', 'true');
     await expect(history.locator('code')).toHaveText("R'");
     await more.click();await expect(more).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.locator('.sandbox-keys button')).toHaveText(['r右两层', 'l左两层', 'u上两层', 'd下两层', 'f前两层', 'b后两层', 'M左右中层', 'E上下中层', 'S前后中层']);
+    await expect(page.locator('.sandbox-keys button')).toHaveText(['r','l','u','d','f','b','M','E','S']);
     const double = page.getByRole('button', { name: '后缀 2', exact: true });await double.click();
     await page.screenshot({ path: `ui-review.local/lab-polish/more-${width}-${colorScheme}.png` });
     await turn('M').click();await expect(undo).toBeEnabled();await expect(double).toHaveAttribute('aria-pressed', 'true');
@@ -47,7 +47,7 @@ test('试转浅深色：布局避开底栏，后缀持续锁定，更多/撤销/
     await expect(undo).toBeDisabled();await expect(queue).toHaveText('待转 0 / 16');
     await expect(history).toHaveText('已转 0 步');
     await expect(page.getByRole('button', { name: '无后缀', exact: true })).toHaveAttribute('aria-pressed', 'true');
-    await more.click();await expect(page.locator('.sandbox-keys button')).toHaveText(['R右面', 'U顶面', 'F前面', 'L左面', 'D底面', 'B后面', 'x绕 X 轴', 'y绕 Y 轴', 'z绕 Z 轴']);
+    await more.click();await expect(page.locator('.sandbox-keys button')).toHaveText(['R','U','F','L','D','B','x','y','z']);
     await expect(page.locator('.sandbox-controls')).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
   }

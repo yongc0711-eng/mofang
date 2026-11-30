@@ -75,7 +75,7 @@ for (const scheme of ['light', 'dark'] as const) {
     await expect(turn(page, 'R')).toBeEnabled();
     await expect(page.locator('.sandbox-layout')).toHaveAttribute('data-size', '2');
     await expect(page.locator('.sandbox-stage canvas')).toHaveCount(1);
-    await expect(page.locator('.sandbox-keys button')).toHaveText(['R右面', 'U顶面', 'F前面', 'L左面', 'D底面', 'B后面', 'x绕 X 轴', 'y绕 Y 轴', 'z绕 Z 轴']);
+    await expect(page.locator('.sandbox-keys button')).toHaveText(['R', 'U', 'F', 'L', 'D', 'B', 'x', 'y', 'z']);
     await expect(page.locator('.sandbox-controls button')).toHaveCount(14);
     await expect(page.getByRole('button', { name: '切换更多转法', exact: true })).toHaveCount(0);
     await expect(sizes(page).getByRole('button', { name: '二阶', exact: true })).toHaveAttribute('aria-pressed', 'true');
@@ -122,7 +122,7 @@ for (const scheme of ['light', 'dark'] as const) {
     await page.screenshot({ path: `ui-review.local/lab-2x2/2x2-${page.viewportSize()!.width}-${scheme}.png` });
     await sizes(page).getByRole('button', { name: '三阶', exact: true }).click();
     await expect(turn(page, 'R')).toBeEnabled(); await expect(undo).toBeDisabled();
-    await expect(page.locator('.sandbox-keys button')).toHaveText(['R右面', 'U顶面', 'F前面', 'L左面', 'D底面', 'B后面', 'x绕 X 轴', 'y绕 Y 轴', 'z绕 Z 轴']);
+    await expect(page.locator('.sandbox-keys button')).toHaveText(['R', 'U', 'F', 'L', 'D', 'B', 'x', 'y', 'z']);
     await expect(page.locator('.sandbox-stage canvas')).toHaveCount(1); await fits(page);
     await page.getByRole('button', { name: '切换更多转法', exact: true }).click();
     await turn(page, 'M').click(); await expect(undo).toBeEnabled();

@@ -767,18 +767,15 @@ main { padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 16px); 
 .sandbox-more[aria-pressed="true"] svg { transform: rotate(180deg); }
 .sandbox-keys { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; margin-block: 12px; }
 .sandbox-keys .btn {
-  display: flex; align-items: center; justify-content: space-between; gap: 3px; min-height: 48px;
+  display: grid; place-items: center; min-height: 48px;
+  font: 650 1.35rem/1 ui-monospace, Consolas, monospace;
   padding: 6px 10px; border: 1px solid var(--border); background: var(--surface); touch-action: manipulation;
 }
-.sandbox-keys b { font: 650 1.35rem/1 ui-monospace, Consolas, monospace; }
-.sandbox-keys small { color: var(--muted); font-size: .6875rem; white-space: nowrap; }
 .sandbox-keys .btn:nth-child(n+7) { background: var(--sandbox-tint); border-color: transparent; color: var(--sandbox-ink); }
-.sandbox-keys .btn:nth-child(n+7) small { color: inherit; }
 @media (hover: hover) {
   .sandbox-keys .btn:hover:not(:disabled) { border-color: var(--sandbox-ink); }
 }
 .sandbox-keys .btn:active:not(:disabled) { background: var(--sandbox-ink); color: var(--surface); }
-.sandbox-keys .btn:active:not(:disabled) small { color: inherit; }
 .sandbox-footer { padding-top: 6px; border-top: 1px solid var(--border); }
 .sandbox-actions { gap: 4px; }
 .sandbox-actions .btn { color: var(--muted); }
