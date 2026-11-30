@@ -42,7 +42,7 @@ export function SetPage() {
   });
 
   return (
-    <div className="page set-page">
+    <div className="page set-page" data-method={set.method}>
       <header className="set-head">
         <div className="set-topline">
           <Link to="/" className="set-back">‹ 公式库</Link>

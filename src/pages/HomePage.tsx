@@ -76,6 +76,7 @@ export function HomePage() {
   return (
     <div className="page">
       <header className="home-head">
+        <img className="home-mark" src={`${import.meta.env.BASE_URL}icon.svg`} alt="" width="44" height="44" />
         <h1 className="page-title">魔方公式</h1>
         <p className="muted small">
           共 {ALL_CASES.length} 条公式，已掌握 {mastered} 条

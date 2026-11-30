@@ -203,7 +203,7 @@ export function CasePage() {
   );
 
   return (
-    <div className="page case-page" data-size={is2x2 ? 2 : undefined} data-set={c.set}>
+    <div className="page case-page" data-size={is2x2 ? 2 : undefined} data-set={c.set} data-method={set.method}>
       <button className="back" onClick={() => navigate(-1)}>
         ‹ 返回
       </button>
