@@ -14,12 +14,12 @@ export interface HomeDeckItem {
 }
 
 interface DeckView { index: number; expanded: boolean }
-interface Gesture { id: number; index: number; base: string; x: number; y: number; dx: number; dy: number; moved: boolean; time: number }
-interface Flip { old: number; direction: number; before: Keyframe[]; token: number; keyboard: boolean; duration: number; lift: number }
+interface Gesture { id: number; index: number; base: string; x: number; y: number; dx: number; dy: number; moved: boolean; time: number; preview?: HTMLElement }
+interface Flip { old: number; before: string[]; token: number; keyboard: boolean; duration: number; exitY: number }
 
 const DURATION = 220;
 const easing = 'cubic-bezier(.2,.7,.2,1)';
-const liftDistance = 52;
+const slideEasing = 'cubic-bezier(.22,.5,.36,1)';
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const stackTransform = (depth: number) => `translateY(${-depth * 6}px) scale(${1 - depth * .03})`;
 const atStackPosition = (transform: string, depth: number) => {
@@ -54,6 +54,7 @@ export function HomeMethodDeck({ method, name, items }: { method: MethodId; name
   const focusAfterRender = useRef<'toggle' | 'flip' | null>(null);
   const animations = useRef<Animation[]>([]);
   const rebound = useRef<Animation | null>(null);
+  const leaving = useRef<HTMLElement | null>(null);
   const dragFrame = useRef<number | null>(null);
   const generation = useRef(0);
   const fallback = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -75,6 +76,8 @@ export function HomeMethodDeck({ method, name, items }: { method: MethodId; name
     clearTimeout(fallback.current);
     busy.current = false;
     animations.current = [];
+    leaving.current?.removeAttribute('data-leaving');
+    leaving.current = null;
     setMotion('idle');
   }
 
@@ -84,10 +87,12 @@ export function HomeMethodDeck({ method, name, items }: { method: MethodId; name
   }
 
   /** 从屏幕上的当前帧接管，不能 cancel 后跳到旧动画的终点。 */
-  function freezeMotion(): Keyframe[] {
+  function freezeMotion(): string[] {
+    const interrupted = [...animations.current, rebound.current].some(animation =>
+      animation?.playState === 'running' || animation?.playState === 'paused');
     const before = cards.current.map(card => {
-      const style = card && getComputedStyle(card);
-      return { transform: style?.transform, zIndex: style?.zIndex };
+      if (!card) return 'none';
+      return interrupted ? getComputedStyle(card).transform : card.style.transform;
     });
     generation.current += 1;
     pending.current = null;
@@ -97,11 +102,9 @@ export function HomeMethodDeck({ method, name, items }: { method: MethodId; name
     rebound.current?.cancel();
     animations.current = [];
     rebound.current = null;
-    cards.current.forEach((card, index) => {
-      if (!card) return;
-      card.style.transform = before[index].transform as string;
-      card.style.zIndex = String(20 - (index - current.current.index + count) % count);
-    });
+    leaving.current?.removeAttribute('data-leaving');
+    leaving.current = null;
+    if (interrupted) cards.current.forEach((card, index) => { if (card) card.style.transform = before[index]; });
     setMotion('idle');
     return before;
   }
@@ -117,7 +120,20 @@ export function HomeMethodDeck({ method, name, items }: { method: MethodId; name
 
   function paintDrag(drag: Gesture) {
     const card = cards.current[drag.index];
-    if (card) card.style.transform = `translateY(${drag.dy}px) ${drag.base}`;
+    if (!card) return;
+    const preview = cards.current[(drag.index + (drag.dy < 0 ? 1 : count - 1)) % count];
+    if (preview && preview !== drag.preview) {
+      drag.preview?.removeAttribute('data-preview');
+      drag.preview = preview;
+      preview.dataset.preview = '';
+      card.dataset.held = '';
+    }
+    card.style.transform = `translateY(${drag.dy}px) ${drag.base}`;
+  }
+
+  function clearPreview(drag: Gesture) {
+    drag.preview?.removeAttribute('data-preview');
+    cards.current[drag.index]?.removeAttribute('data-held');
   }
 
   useEffect(() => {
@@ -165,23 +181,16 @@ export function HomeMethodDeck({ method, name, items }: { method: MethodId; name
     pending.current = null;
     animations.current = cards.current.flatMap((card, index) => {
       if (!card) return [];
-      const target: Keyframe = { transform: card.style.transform, zIndex: card.style.zIndex };
-      let frames = [flip.before[index], target];
-      const outgoing = flip.direction === 1 && index === flip.old;
-      const incoming = flip.direction === -1 && index === view.index;
-      if (outgoing || incoming) {
-        const firstLayer = outgoing ? '30' : '1';
-        const lastLayer = outgoing ? '1' : '30';
-        const peak = { transform: `translateY(${outgoing ? flip.lift : -liftDistance}px) scale(.98)`, offset: .4 };
-        // 在抬起的最高点一次换层，避免 z-index 插值时逐张穿过卡堆。
-        frames = [
-          { ...flip.before[index], zIndex: firstLayer, easing },
-          { ...peak, zIndex: firstLayer },
-          { ...peak, zIndex: lastLayer, easing: 'cubic-bezier(.3,0,.2,1)' },
-          { ...target, zIndex: lastLayer },
-        ];
+      let target = card.style.transform;
+      if (index === flip.old) {
+        // 旧卡完全滑出裁切区后再回到堆内，运动中只插值 transform。
+        leaving.current = card;
+        card.dataset.leaving = '';
+        target = `translateY(${flip.exitY}px)`;
       }
-      return [card.animate(frames, { duration: flip.duration, easing: outgoing || incoming ? 'linear' : easing })];
+      return [card.animate([{ transform: flip.before[index] }, { transform: target }], {
+        duration: flip.duration, easing: index === flip.old ? slideEasing : easing,
+      })];
     });
     void Promise.all(animations.current.map(animation => animation.finished.catch(() => {}))).then(() => {
       if (generation.current !== flip.token) return;
@@ -198,10 +207,11 @@ export function HomeMethodDeck({ method, name, items }: { method: MethodId; name
     const token = ++generation.current;
     const animate = !reducedMotion() && !!cards.current[0]?.animate;
     if (animate) {
-      const transform = before[old].transform as string;
-      const y = transform === 'none' ? 0 : new DOMMatrixReadOnly(transform).m42;
-      const duration = keyboard || !velocity ? DURATION : Math.round(Math.max(70, Math.min(DURATION, 100 / velocity)));
-      pending.current = { old, direction, token, keyboard, before, duration, lift: Math.min(-liftDistance, y) };
+      const y = new DOMMatrixReadOnly(before[old] === 'none' ? undefined : before[old]).m42;
+      const distance = pile.current!.clientHeight;
+      const exitY = direction === 1 ? Math.min(y, -distance) : Math.max(y, distance);
+      const duration = keyboard || !velocity ? DURATION : Math.round(Math.max(120, Math.min(DURATION, 100 / velocity)));
+      pending.current = { old, token, keyboard, before, duration, exitY };
       setMotion('flip');
     }
     commit({ ...current.current, index });
@@ -237,14 +247,15 @@ export function HomeMethodDeck({ method, name, items }: { method: MethodId; name
       if (!card || cardIndex === index) return;
       const depth = (cardIndex - index + count) % count;
       const target = stackTransform(depth);
+      if (before[cardIndex] === target) return;
       card.style.transform = target;
-      if (!reducedMotion() && card.animate && !atStackPosition(before[cardIndex].transform as string, depth)) {
-        const animation = card.animate([{ transform: before[cardIndex].transform }, { transform: target }], { duration: 100, easing });
+      if (!reducedMotion() && card.animate && !atStackPosition(before[cardIndex], depth)) {
+        const animation = card.animate([{ transform: before[cardIndex] }, { transform: target }], { duration: 100, easing });
         animations.current.push(animation);
         void animation.finished.catch(() => {});
       }
     });
-    gesture.current = { id: event.pointerId, index, base: before[index].transform as string, x: event.clientX, y: event.clientY, dx: 0, dy: 0, moved: false, time: performance.now() };
+    gesture.current = { id: event.pointerId, index, base: before[index], x: event.clientX, y: event.clientY, dx: 0, dy: 0, moved: false, time: performance.now() };
   }
 
   function pointerMove(event: PointerEvent<HTMLDivElement>) {
@@ -277,17 +288,18 @@ export function HomeMethodDeck({ method, name, items }: { method: MethodId; name
     const velocity = Math.abs(drag.dy) / Math.max(1, performance.now() - drag.time);
     const enough = Math.abs(drag.dy) > 38 || (Math.abs(drag.dy) > 22 && velocity > .45);
     paintDrag(drag); // pointerup 可能早于下一帧，保留最后一个输入位置。
+    clearPreview(drag);
     if (!cancelled && enough && Math.abs(drag.dy) > Math.abs(drag.dx) * 1.15) { flip(drag.dy < 0 ? 1 : -1, false, velocity); return; }
     const card = cards.current[drag.index];
     if (!card) return;
     settleCard(card, 150);
   }
 
-  function footer() {
+  function footer(cardIndex: number) {
     return <div className="home-deck-footer" hidden={view.expanded}>
-      <span className="home-deck-position" role="img" aria-label={`第 ${view.index + 1} 张，共 ${count} 张，循环翻阅`}>
-        <span className="home-deck-dots" aria-hidden="true">{Array.from({ length: count }, (_, index) => <span key={index} className={index === view.index ? 'home-deck-dot current' : 'home-deck-dot'} />)}</span>
-        <span aria-hidden="true">{view.index + 1} / {count}</span>
+      <span className="home-deck-position" role="img" aria-label={`第 ${cardIndex + 1} 张，共 ${count} 张，循环翻阅`}>
+        <span className="home-deck-dots" aria-hidden="true">{Array.from({ length: count }, (_, index) => <span key={index} className={index === cardIndex ? 'home-deck-dot current' : 'home-deck-dot'} />)}</span>
+        <span aria-hidden="true">{cardIndex + 1} / {count}</span>
       </span>
       <button className="home-deck-expand" type="button" aria-label={`${name}，展开全部分组`} aria-controls={pileId} aria-expanded={view.expanded} disabled={motion === 'layout'} onClick={toggle}>展开全部<Chevron /></button>
     </div>;
@@ -305,6 +317,7 @@ export function HomeMethodDeck({ method, name, items }: { method: MethodId; name
     <div ref={pile} className="home-deck-pile" id={pileId} style={{ '--home-deck-items': items.length } as CSSProperties} onPointerDown={pointerDown} onPointerMove={pointerMove} onPointerUp={event => release(event)} onPointerCancel={event => release(event, true)} onLostPointerCapture={event => {
       // 触屏的隐式 capture 从子链接转到 pile 时也会冒泡 lost，不能中断新手势。
       if (event.target !== event.currentTarget || event.currentTarget.hasPointerCapture(event.pointerId) || !gesture.current) return;
+      clearPreview(gesture.current);
       gesture.current = null; suppressClick.current = true;
       cancelDragFrame();
       const card = cards.current[current.current.index];
@@ -329,7 +342,7 @@ export function HomeMethodDeck({ method, name, items }: { method: MethodId; name
             <div className="home-deck-cover-title"><h3>{name}</h3><span>{items.length} 组 · {items.reduce((sum, entry) => sum + entry.total, 0)} 个情形</span></div>
             <p>{items.map(entry => entry.name).join(' · ')}</p>
           </div>}
-          {footer()}
+          {footer(index)}
         </article>;
       })}
     </div>

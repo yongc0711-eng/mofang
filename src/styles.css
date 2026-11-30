@@ -343,8 +343,13 @@ main { padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 16px); 
 .home-deck-pile { position: relative; height: calc(var(--home-deck-height) + 18px); overflow: clip; isolation: isolate; touch-action: pan-x; }
 .home-method-deck[data-expanded="true"] .home-deck-pile { height: calc(var(--home-deck-items) * var(--home-deck-expanded-height) + (var(--home-deck-items) - 1) * 8px); touch-action: auto; }
 .home-deck-card { position: absolute; top: 18px; left: 0; width: 100%; height: var(--home-deck-height); border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); }
-.home-deck-card[aria-hidden="true"] { pointer-events: none; background: var(--surface-2); }
-.home-deck-card[aria-hidden="true"] .set-card { background: var(--surface-2); }
+.home-deck-card[aria-hidden="true"] { pointer-events: none; }
+.home-deck-card[aria-hidden="true"]:where(:not([data-preview], [data-leaving])),
+.home-deck-card[aria-hidden="true"]:where(:not([data-preview], [data-leaving])) .set-card { background: var(--surface-2); }
+/* 拖动与松手时层级只切换一次，覆盖静态卡堆的内联顺序。 */
+.home-deck-card[data-preview] { z-index: 21 !important; }
+.home-deck-card[data-held], .home-deck-card[data-leaving] { z-index: 22 !important; }
+.home-deck-card[data-held] { will-change: transform; }
 .home-method-deck[data-expanded="true"] .home-deck-card { top: 0; height: var(--home-deck-expanded-height); }
 .home-method-deck[data-motion="layout"] .home-deck-pile { transition: height 220ms cubic-bezier(.2,.7,.2,1); }
 .home-method-deck[data-motion="layout"] .home-deck-card { transition: transform 220ms cubic-bezier(.2,.7,.2,1), height 220ms cubic-bezier(.2,.7,.2,1), top 220ms cubic-bezier(.2,.7,.2,1); }

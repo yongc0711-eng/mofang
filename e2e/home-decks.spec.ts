@@ -123,6 +123,48 @@ test('首页搜索、真实进度和方法配色继续工作，宽屏无溢出',
 
 test.describe('正常动效与触屏', () => {
   test.use({ reducedMotion: 'no-preference' });
+  test('上滑和下滑松手后沿原方向滑出，手指下露出正确的邻卡', async ({ page }) => {
+    await page.goto('/');
+    const method = deck(page, 'cfop');
+    const session = await page.context().newCDPSession(page);
+    try {
+      for (const [dy, next] of [[-64, 1], [64, 0]] as const) {
+        const box = (await method.locator('.home-deck-pile').boundingBox())!;
+        const x = box.x + 70, y = box.y + 60;
+        await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+        await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y + dy }] });
+        const neighbor = method.locator('.home-deck-card').nth(next);
+        await expect(neighbor).toHaveAttribute('data-preview', '');
+        await expect(neighbor.locator('.home-deck-position')).toHaveAttribute('aria-label', `第 ${next + 1} 张，共 6 张，循环翻阅`);
+        const samples = await front(method).evaluateHandle(card => ({
+          result: new Promise<number[]>(resolve => {
+            document.addEventListener('pointerup', () => requestAnimationFrame(() => {
+              const animation = card.getAnimations()[0];
+              if (!animation) return resolve([]);
+              animation.pause();
+              const duration = Number(animation.effect!.getTiming().duration);
+              const positions = [0, .2, .4].map(fraction => {
+                animation.currentTime = fraction * duration;
+                return new DOMMatrixReadOnly(getComputedStyle(card).transform).m42;
+              });
+              animation.play();
+              resolve(positions);
+            }), { once: true });
+          }),
+        }));
+        await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+        const positions = await samples.evaluate(sample => sample.result);
+        await samples.dispose();
+        expect(positions).toHaveLength(3);
+        expect(positions[0]).toBeCloseTo(dy, 0);
+        expect((positions[1] - positions[0]) * Math.sign(dy)).toBeGreaterThan(1);
+        expect((positions[2] - positions[1]) * Math.sign(dy)).toBeGreaterThan(1);
+        await idle(method);
+        await expect(method).toHaveAttribute('data-index', String(next));
+        await expect(method.locator('[data-preview], [data-leaving], [data-held]')).toHaveCount(0);
+      }
+    } finally { await session.detach(); }
+  });
   test('翻卡中途开启减少动效，封面保留原色并把焦点交给新卡', async ({ page }) => {
     await page.goto('/');
     const method = deck(page, 'cfop');
