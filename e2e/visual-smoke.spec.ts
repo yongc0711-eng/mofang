@@ -42,9 +42,13 @@ test('手机底栏与宽屏侧栏切换后仍能从首页图解进入 OLL 查图
   await open(page, '/');
   const nav = page.getByRole('navigation', { name: '主导航' });
   const mobile = (await nav.boundingBox())!;
-  expect(mobile.x).toBe(0);
-  expect(mobile.y + mobile.height).toBe(page.viewportSize()!.height);
-  expect(mobile.width).toBe(page.viewportSize()!.width);
+  const viewport = page.viewportSize()!;
+  const capsuleWidth = Math.min(viewport.width - 32, 420);
+  expect(mobile.x).toBe((viewport.width - capsuleWidth) / 2);
+  expect(mobile.y + mobile.height).toBe(viewport.height - 12);
+  expect(mobile.width).toBe(capsuleWidth);
+  expect(mobile.height).toBe(60);
+  await expect(nav).toHaveCSS('border-radius', '999px');
 
   await page.setViewportSize({ width: 1280, height: 800 });
   const rail = (await nav.boundingBox())!;
