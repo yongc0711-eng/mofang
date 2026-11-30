@@ -1,4 +1,4 @@
-import { useLayoutEffect } from 'react';
+import { useLayoutEffect, useState } from 'react';
 
 /**
  * 页面间的临时界面状态（滚动位置、筛选）。放在内存里：
@@ -11,6 +11,15 @@ export function getUi<T>(key: string, fallback: T): T {
 }
 export function setUi<T>(key: string, value: T) {
   store.set(key, value);
+}
+
+/** Restore on the first render, before the router restores the scroll position. */
+export function useUiValue<T>(key: string, initial: T): [T, (next: T) => void] {
+  const [value, setValue] = useState(getUi(key, initial));
+  return [value, next => {
+    setUi(key, next);
+    setValue(next);
+  }];
 }
 
 /** 挂载时恢复滚动位置，之后持续记录。内容必须在首次渲染时就在 DOM 里 */

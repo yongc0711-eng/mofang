@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef } from 'react';
 import { useLocation, useNavigationType } from 'react-router-dom';
 import { getUi, setUi } from './uiState';
 
-/** 每个 pathname 一份滚动位置，只存内存（刷新后重置），不写 localStorage */
+/** 默认按路径在内存里记住位置。两个查询页再按历史记录区分输入和结果。 */
 export const scrollKey = (pathname: string): string => `scroll:${pathname}`;
 
 /** 新打开页面（PUSH）回顶部；返回（POP）和底部 tab 切换（REPLACE）恢复上次的位置 */
@@ -24,7 +24,9 @@ export function useScrollRestoration() {
   const leaving = useRef(0);
   if (typeof window !== 'undefined') leaving.current = window.scrollY;
   useLayoutEffect(() => {
-    const storeKey = scrollKey(pathname);
+    // 两个搜索页的结果高度取决于这一条历史记录里的输入。
+    const storeKey = pathname === '/' || pathname === '/set/oll/lookup'
+      ? `${scrollKey(pathname)}:${key}` : scrollKey(pathname);
     const y = shouldRestoreScroll(navType) ? getUi<number>(storeKey, 0) : 0;
     window.scrollTo(0, y);
     latest.current = y;

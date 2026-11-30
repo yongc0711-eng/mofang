@@ -1,9 +1,11 @@
 import { initializeColorPools, snapshotPools, pickPracticeColors, colorBottom, paletteFor, type PracticeColors, type PracticeColorPools } from '../lib/practiceColors';
-import { type Palette } from '../lib/colorScheme';
+import { bottomPalette, type Palette } from '../lib/colorScheme';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Link, useLocation, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { CaseDiagram } from '../components/CaseDiagram';
-import { practiceViewFor } from '../components/CaseCard';
+import { practiceViewFor, viewForPrimary } from '../components/CaseCard';
+import { caseState } from '../lib/cases';
+import { SelfRecognitionOption, PracticeRecognition } from '../components/PracticeRecognition';
 import { SETS, getCase, getSet } from '../data';
 import { diagramColors2, is2x2Set } from '../lib/cases2';
 import { compatiblePracticeSession } from '../lib/practiceRestore';
@@ -125,6 +127,53 @@ export function PracticeQuestionDiagram({ c, set, bottom, prepared, phase, palet
 }
 
 export function PracticePage() {
+  const [params] = useSearchParams();
+  const id = params.get('case');
+  return id ? <CasePracticeEntry key={id} caseId={id} /> : <PracticeSettings />;
+}
+
+function restorePractice() {
+  const session = loadSession(Date.now(), id => !!getCase(id), DOC_ID);
+  if (session && !compatiblePracticeSession(session)) {
+    clearSession();
+    return null;
+  }
+  return session;
+}
+
+function CasePracticeEntry({ caseId }: { caseId: string }) {
+  const c = getCase(caseId);
+  const prefs = useDevicePrefs();
+  const user = useUserData();
+  const navigate = useNavigate();
+  const { state } = useLocation();
+  const [saved, setSaved] = useState(restorePractice);
+  const [colorPools] = useState(() => initializeColorPools(getUi<Partial<PracticeScope>>('practice:scope', {}), prefs));
+  if (!c) return <div className="page"><p className="empty">找不到这个情形。<Link to="/practice" replace>返回练习</Link></p></div>;
+
+  const selected = state?.practiceAlg;
+  const continuation = c.continuationAlg && `${c.algs[0]} ${c.continuationAlg}`;
+  const sameCase = saved?.singleCase && saved.question.id === c.id;
+  let alg = sameCase ? saved.question.alg : primaryAlgOf(c, user);
+  if (typeof selected === 'string' && (c.algs.includes(selected) || selected === continuation ||
+      (user.cases[c.id]?.customAlgs?.includes(selected) && viewForPrimary(c, selected).algs[0] === selected))) {
+    alg = selected;
+  }
+  if (saved && !(sameCase && saved.question.alg === alg)) {
+    return <div className="page">
+      <h1 className="page-title">已有一轮练习</h1>
+      <p>上一轮已完成 {saved.count} 题。要切换到 {c.name} 吗？</p>
+      <div className="button-row">
+        <Link className="btn" to="/practice" replace>继续原练习</Link>
+        <button type="button" className="btn" onClick={() => { clearSession(); setSaved(null); }}>结束原练习，练这题</button>
+      </div>
+    </div>;
+  }
+  return <Session pool={[c]} colorPools={colorPools} restore={saved} singleAlg={alg}
+    onExit={() => state?.fromFormula === `/case/${c.id}` ? navigate(-1) : navigate('/practice', { replace: true })} />;
+}
+
+function PracticeSettings() {
   const [searchParams] = useSearchParams();
   const { key: locationKey } = useLocation();
   const requestedSet = searchParams.get('set');
@@ -169,14 +218,7 @@ export function PracticePage() {
   }, [size, scopes, cfopBottoms, rouxBottoms, rouxPairsByBottom, twoByTwoBottoms]);
   // 有未过期的会话就直接进练习，不先闪设置页。读取时只会清掉无效会话，重复调用是安全的。
   // 同一文档里切路由回来的 running 会话仍在走；重载或冷启动回来的是 paused（见 practiceSession）
-  const [restored, setRestored] = useState<PracticeSession | null>(() =>
-    (() => {
-      const session = loadSession(Date.now(), id => !!getCase(id), DOC_ID);
-      if (!session) return null;
-      if (!compatiblePracticeSession(session)) { clearSession(); return null; }
-      return session;
-    })(),
-  );
+  const [restored, setRestored] = useState(restorePractice);
   const [practicing, setPracticing] = useState(restored !== null);
 
   const availableSets = PRACTICE_SETS.filter(s => (s.method === '2x2') === (size === 2));
@@ -215,6 +257,7 @@ export function PracticePage() {
         pool={sessionPool}
         colorPools={colorPools}
         restore={restored}
+        singleAlg={restored?.singleCase ? restored.question.alg : undefined}
         onExit={() => {
           setRestored(null);
           setPracticing(false);
@@ -294,6 +337,7 @@ export function PracticePage() {
       )}
 
       <div className="practice-start">
+        <SelfRecognitionOption />
         <p className="muted">范围内共 {pool.length} 个情形。优先出“学习中”和用时最慢的。</p>
         <button className="btn btn-big" disabled={pool.length === 0} onClick={() => setPracticing(true)}>
           开始练习
@@ -307,11 +351,13 @@ function Session({
   pool: initialPool,
   colorPools: initialColorPools,
   restore,
+  singleAlg,
   onExit,
 }: {
   pool: AlgCase[];
   colorPools: PracticeColorPools;
   restore: PracticeSession | null;
+  singleAlg?: string;
   onExit: () => void;
 }) {
   // 练习中记录用时会让用户数据变化，范围要在开始时固定，否则会中途换题
@@ -327,6 +373,7 @@ function Session({
     // Keep the stored string and timer, including legacy sessions with unknown original bottom.
     const { alg, prepared } = restore.question;
     if (alg === base.algs[0]) return { c: base, alg, scramble: restore.question.scramble, prepared, fromSession: true };
+    if (restore.singleCase) return { c: viewForPrimary(base, alg), alg, scramble: restore.question.scramble, prepared, fromSession: true };
     const { view } = practiceViewFor(base, alg);
     const scramble = prepared?.scramble ?? restore.question.scramble;
     return { c: view, alg, scramble: view === base ? restore.question.scramble : scramble, prepared, fromSession: true };
@@ -345,7 +392,7 @@ function Session({
     try {
       const sample = is2x2Set(requested.c.set)
         ? { state: sampleTarget2(requested.c), auf: '', variation: 0 }
-        : sampleTarget(requested.c, requested.scramble);
+        : singleAlg ? { state: caseState(requested.c), auf: '' } : sampleTarget(requested.c, requested.scramble);
       void prepareSetup(sample.state, colors, controller.signal).then((prepared) => {
         if (!controller.signal.aborted) {
           const alg = requested.c.set === 'eolr' && sample.auf
@@ -361,7 +408,7 @@ function Session({
     return () => controller.abort();
     // Only a new request or explicit retry generates a target, not palette/store subscriptions.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [requested, attempt]);
+  }, [requested, attempt, singleAlg]);
   // 同一文档恢复的 running 会话继续走（用时包含离开的时间）；重载或冷启动恢复的是 paused，点屏幕才继续
   const [timer, setTimer] = useState<Timer>(
     restore ? { phase: restore.phase, elapsedMs: restore.elapsedMs, runningSince: restore.runningSince } : IDLE,
@@ -374,6 +421,7 @@ function Session({
   const lastId = useRef<string | null>(restore?.question.id ?? null);
   const lastColors = useRef<PracticeColors | null>(restore?.question.prepared && restore.question.prepared.version !== 1 ? restore.question.prepared.colors : null);
   const [pressing, setPressing] = useState(false);
+  const [showDiagram, setShowDiagram] = useState(false);
   const padRef = useRef<HTMLDivElement>(null);
   const heldPointer = useRef<{ id: number; phase: Timer['phase']; pad: HTMLDivElement; armed: boolean } | null>(null);
   const heldSpace = useRef<SpaceHold | null>(null);
@@ -407,14 +455,19 @@ function Session({
     const c = pickCase(pool, userRef.current, lastId.current);
     if (!c) return;
     lastId.current = c.id;
-    const alg = primaryAlgOf(c, userRef.current);
     const colors = pickPracticeColors(c, colorPools, lastColors.current);
     lastColors.current = colors;
-    const { view, scramble } = practiceViewFor(c, alg);
     setReadyQuestion(null);
-    setQuestion({ c: view, alg, scramble, colors });
+    setShowDiagram(false);
+    if (singleAlg) {
+      setQuestion({ c: viewForPrimary(c, singleAlg), alg: singleAlg, scramble: '', colors });
+    } else {
+      const alg = primaryAlgOf(c, userRef.current);
+      const { view, scramble } = practiceViewFor(c, alg);
+      setQuestion({ c: view, alg, scramble, colors });
+    }
     setTimer(IDLE);
-  }, [pool, colorPools]);
+  }, [pool, colorPools, singleAlg]);
 
   useEffect(() => {
     if (!restore) next();
@@ -445,6 +498,7 @@ function Session({
       if (endedRef.current || !q) return;
       saveSession({
         poolIds,
+        ...(singleAlg ? { singleCase: true } : {}),
         question: { id: q.c.id, alg: q.alg, scramble: q.scramble, ...(q.prepared ? { prepared: q.prepared } : {}) },
         count: n,
         ...t,
@@ -452,7 +506,7 @@ function Session({
         docId: DOC_ID,
       });
     },
-    [poolIds],
+    [poolIds, singleAlg],
   );
   useEffect(() => {
     persist(timer);
@@ -498,6 +552,7 @@ function Session({
 
   const retryQuestion = () => {
     setBanner(false);
+    setShowDiagram(false);
     setTimer(IDLE);
     padRef.current?.focus({ preventScroll: true });
     window.scrollTo(0, 0);
@@ -507,6 +562,7 @@ function Session({
     if (!question) return;
     const t = Date.now();
     setBanner(false);
+    setShowDiagram(false);
     if (timer.phase === 'ready') {
       setNow(t);
       setTimer(startTimer(timer, t));
@@ -569,6 +625,10 @@ function Session({
   const palette = colors ? paletteFor(colors) : undefined;
   const bottom = prepared?.version === 1 ? prepared.bottom : colors ? colorBottom(colors) : question.bottom ?? prefs.bottomColor;
   const set = getSet(c.set)!;
+  const conceal = prefs.selfRecognition && phase !== 'done';
+  const instructions = !prepared ? setupText(bottom)
+    : conceal ? practiceInstructions(prepared, true) : practiceInstructions(prepared);
+  const fullEolr = c.continuationAlg && singleAlg === `${getCase(c.id)!.algs[0]} ${c.continuationAlg}`;
   const stats = timeStats(c.id, user);
   const hint =
     phase === 'ready'
@@ -633,21 +693,21 @@ function Session({
           if (e.key === 'Enter' && !e.repeat && e.target === e.currentTarget && !heldPointer.current && !heldSpace.current) advance();
         }}
       >
-        <div className="practice-case">
+        {conceal && <button className="chip" type="button" aria-expanded={showDiagram}
+          onClick={() => setShowDiagram(!showDiagram)}>{showDiagram ? '收起图解' : '核对图解'}</button>}
+        {(!conceal || showDiagram) && <div className="practice-case">
           <PracticeQuestionDiagram c={c} set={set} bottom={bottom} prepared={prepared} phase={phase} palette={palette} />
-          <div>
+          {!conceal && <div>
             <strong>{phase === 'ready' ? set.name : c.name}</strong>
-            <p className="muted small">{set.name} · {c.group}{c.set === 'eolr' && <> · {c.targetTier === 'tier1' ? '化归中间态' : c.targetTier === 'tier2' ? '底层双槽' : 'LR 与顶角归位'}</>}</p>
-          </div>
-        </div>
+            <p className="muted small">{set.name} · {c.group}{c.set === 'eolr' && <> · {fullEolr ? '接续 4b · LR 与顶角归位' : c.targetTier === 'tier1' ? '化归中间态' : c.targetTier === 'tier2' ? '底层双槽' : 'LR 与顶角归位'}</>}</p>
+          </div>}
+        </div>}
         <p className="practice-scramble">
           {!prepared && <span className="muted small">旧版会话：原底色未知，以下是旧版参考说明与图解；保留原题及计时，新题使用求解器。</span>}
           <span className="muted small">摆出情形（setup）</span>
           <code className="alg">{scramble || '（已还原）'}</code>
-          <span className="muted small">{prepared
-            ? practiceInstructions(prepared)
-            : setupText(bottom)}</span>
-          {!is2x2Set(c.set) && <span className="muted small">{prepared ? '训练打乱由目标状态求解生成；图解显示本题实际终态，不是 WCA 随机打乱。' : '定点练习的 setup 是这条公式的逆，用来精确摆出情形；WCA 4b3 的随机打乱用于比赛，不能瞄准某个情形。'}</span>}
+          <span className="muted small">{instructions}</span>
+          {!conceal && !is2x2Set(c.set) && <span className="muted small">{prepared ? '训练打乱由目标状态求解生成；图解显示本题实际终态，不是 WCA 随机打乱。' : '定点练习的 setup 是这条公式的逆，用来精确摆出情形；WCA 4b3 的随机打乱用于比赛，不能瞄准某个情形。'}</span>}
         </p>
         <div className="practice-time" aria-live="off">
           {formatTime(elapsed)}
@@ -669,6 +729,8 @@ function Session({
                 <Recognition2 c={c} palette={palette} showHeading={false} />
               </details>
             )}
+            {prefs.selfRecognition && !is2x2Set(c.set) &&
+              <PracticeRecognition c={c} palette={palette ?? bottomPalette(bottom)} />}
             <div className="practice-result-actions">
               <button type="button" className="link-btn" onClick={retryQuestion}>再练这题</button>
               <Link className="link-btn" to={`/case/${c.id}`}>

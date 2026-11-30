@@ -14,12 +14,14 @@ export interface DevicePrefs extends BrowseColors {
   finish: 'uv' | 'matte';
   /** 只给相关的块上色，其余变灰：3D 播放器所有组都用；2D 图解里 OLL 之外的组也用 */
   focusRelevant: boolean;
+  /** 练习停表前先自行辨认，可手动展开实际图解。 */
+  selfRecognition: boolean;
   /** 底面颜色，默认白色；公式页的图解和 3D 按它换配色 */
   bottomColor: BottomColor;
 }
 
 const KEY = 'mofang.device.v1';
-const DEFAULTS: DevicePrefs = { finish: 'uv', focusRelevant: false, bottomColor: 'white', ...cleanBrowse({}, 'white') };
+const DEFAULTS: DevicePrefs = { finish: 'uv', focusRelevant: false, selfRecognition: false, bottomColor: 'white', ...cleanBrowse({}, 'white') };
 
 function load(): DevicePrefs {
   try {
@@ -28,6 +30,7 @@ function load(): DevicePrefs {
       ...cleanBrowse(parsed, BOTTOM_COLORS.includes(parsed.bottomColor as BottomColor) ? parsed.bottomColor! : 'white'),
       finish: parsed.finish === 'matte' ? 'matte' : 'uv',
       focusRelevant: parsed.focusRelevant === true,
+      selfRecognition: parsed.selfRecognition === true,
       // 旧数据里可能还有 ollView（T27 的设置，T32 已删除）：这里不读，也就不会再写回去
       // 旧数据没有这一项，或值不认识：白色
       bottomColor: BOTTOM_COLORS.includes(parsed.bottomColor as BottomColor) ? (parsed.bottomColor as BottomColor) : 'white',

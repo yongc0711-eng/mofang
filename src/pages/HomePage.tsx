@@ -1,6 +1,8 @@
 import { FormulaColors } from '../components/FormulaColors';
 import { browsePalette } from '../lib/colorScheme';
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
+import { Link, useLocation } from 'react-router-dom';
+import { useUiValue } from '../lib/uiState';
 import { HomeMethodDeck } from '../components/HomeMethodDeck';
 import { CaseDiagram } from '../components/CaseDiagram';
 import { CaseDiagram2 } from '../components/CaseDiagram2';
@@ -43,8 +45,9 @@ const TWO_BY_TWO_SUMMARY: Partial<Record<SetId, string>> = {
 };
 
 export function HomePage() {
-  const [q, setQ] = useState('');
-  const [searchSize, setSearchSize] = useState<(typeof SEARCH_SIZES)[number]['id']>('all');
+  const { key } = useLocation();
+  const [q, setQ] = useUiValue(`home:query:${key}`, '');
+  const [searchSize, setSearchSize] = useUiValue<(typeof SEARCH_SIZES)[number]['id']>(`home:size:${key}`, 'all');
   const user = useUserData();
   const query = q.trim();
   const matchesQuery = useMemo(() => query ? ALL_CASES.filter(c => matches(c, query, user)) : [], [query, user]);
@@ -110,6 +113,7 @@ export function HomePage() {
         </section>
       )}
       <section className="home-library" aria-labelledby="home-library-title">
+        <Link className="link-btn library-lookup" to="/set/oll/lookup">按图查 OLL</Link>
         <h2 id="home-library-title">公式库</h2>
         {TWO_BY_TWO_METHODS.map(renderDeck)}
         <section className="home-three-by-three" aria-labelledby="home-three-by-three-title">

@@ -13,6 +13,7 @@ import { editAlgDraft } from '../lib/algKeyboard';
 import { CaseDiagram } from '../components/CaseDiagram';
 import { CaseDiagram2 } from '../components/CaseDiagram2';
 import { Recognition2 } from '../components/Recognition2';
+import { CmllCues } from '../components/PracticeRecognition';
 import { CubePlayer } from '../components/CubePlayer';
 import { getCase, getSet } from '../data';
 import { moveCount, parseAlg } from '../lib/alg';
@@ -271,11 +272,7 @@ export function CasePage() {
           {cmllHint && (
             <section className="recognition cmll-recognition" aria-label="CMLL 识别提示">
               <h2>识别提示</h2>
-              <p><strong>先看顶色</strong>{cmllHint.shape}</p>
-              {cmllHint.cues.length > 0 && (
-                <div><strong>区分相似情形</strong><ul>{cmllHint.cues.map(cue => <li key={cue}>{cue}</li>)}</ul></div>
-              )}
-              <p className="muted small recognition-guide">按图持方，顶视图的前侧在下。观察顶层四角。</p>
+              <CmllCues hint={cmllHint} />
             </section>
           )}
           {c.set === 'eolr' && <p className="recognition"><strong>{c.targetTier === 'tier1' ? '化归中间态' : c.targetTier === 'tier2' ? '标准 EOLR · 底层双槽' : '严格 EOLRb · LR 与顶角归位'}</strong>{c.continuationAlg && <> · 接续 <code>{c.continuationAlg}</code></>}<br />接续从当前情形的同一起手播放。<Link to="/set/lse">基础 LSE</Link></p>}
@@ -297,7 +294,13 @@ export function CasePage() {
             </p>
           )}
 
-          <h2>公式</h2>
+          <div className="case-alg-heading">
+            <h2>公式</h2>
+            <Link className="chip practice-this" to={`/practice?case=${c.id}`}
+              state={{ fromFormula: `/case/${c.id}`, practiceAlg: viewCase.algs[0] === playing ? playbackAlg : primary }}>
+              {viewCase.algs[0] === playing ? '练这题' : '用主公式练这题'}
+            </Link>
+          </div>
           <ul className="alg-list">
             {c.algs.map((a) => row(a, false))}
             {custom.map((a) => row(a, true))}

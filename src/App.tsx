@@ -9,6 +9,7 @@ import { CasePage } from './pages/CasePage';
 import { HomePage } from './pages/HomePage';
 import { MePage } from './pages/MePage';
 import { MyCasesPage } from './pages/MyCasesPage';
+import { OllLookupPage } from './pages/OllLookupPage';
 import { MY_CASE_FILTERS } from './lib/myCaseFilters';
 import { PracticePage } from './pages/PracticePage';
 import { PlayPage } from './pages/PlayPage';
@@ -112,12 +113,13 @@ function ScrollRestoration() {
 }
 
 function AnimatedRoutes() {
-  const { pathname } = useLocation();
+  const { pathname, key } = useLocation();
   // key 变化时重新挂载，触发进场动画
   return (
     <div className="route" key={pathname}>
       <Routes>
-        <Route path="/" element={<HomePage />} />
+        <Route path="/" element={<HomePage key={key} />} />
+        <Route path="/set/oll/lookup" element={<OllLookupPage key={key} />} />
         <Route path="/set/:setId" element={<SetPage />} />
         <Route path="/case/:caseId" element={<CasePage />} />
         <Route path="/search" element={<PlayPage />} />

@@ -39,6 +39,8 @@ export interface SessionQuestion {
 
 export interface PracticeSession extends Timer {
   poolIds: string[];
+  /** 详情开练时保留这一条公式与它的精确起手。 */
+  singleCase?: true;
   question: SessionQuestion;
   count: number;
   savedAt: number;
@@ -115,6 +117,7 @@ export function parseSession(
   if (o.runningSince !== null && !isNum(o.runningSince)) return null;
   const session: PracticeSession = {
     poolIds,
+    ...(o.singleCase === true && poolIds.length === 1 && poolIds[0] === q.id ? { singleCase: true } : {}),
     question: { id: q.id, alg: q.alg, scramble: q.scramble,
       ...(q.prepared && typeof q.prepared === 'object' &&
         (q.prepared as PreparedSetup).scramble === q.scramble && verifySetup(q.prepared as PreparedSetup)
