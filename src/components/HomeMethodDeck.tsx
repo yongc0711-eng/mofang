@@ -19,6 +19,7 @@ interface Flip { old: number; direction: number; before: Keyframe[]; token: numb
 
 const DURATION = 220;
 const easing = 'cubic-bezier(.2,.7,.2,1)';
+const liftDistance = 52;
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const stackTransform = (depth: number) => `translateY(${-depth * 6}px) scale(${1 - depth * .03})`;
 const atStackPosition = (transform: string, depth: number) => {
@@ -137,7 +138,8 @@ export function HomeMethodDeck({ method, name, items }: { method: MethodId; name
       if (!preference.matches) return;
       animations.current.forEach(animation => animation.finish());
       rebound.current?.finish();
-      finish(generation.current);
+      // 翻卡由 finished 回调统一归位并恢复键盘焦点；展开布局使用定时器。
+      if (busy.current) finish(generation.current);
     };
     preference.addEventListener('change', onChange);
     return () => {
@@ -165,12 +167,21 @@ export function HomeMethodDeck({ method, name, items }: { method: MethodId; name
       if (!card) return [];
       const target: Keyframe = { transform: card.style.transform, zIndex: card.style.zIndex };
       let frames = [flip.before[index], target];
-      if (flip.direction === 1 && index === flip.old) frames = [flip.before[index],
-        { transform: `translateY(${flip.lift}px) scale(.97)`, zIndex: '30', offset: .49 },
-        { transform: `translateY(${flip.lift}px) scale(.97)`, zIndex: '1', offset: .51 }, { ...target, zIndex: '1' }];
-      if (flip.direction === -1 && index === view.index) frames = [{ ...flip.before[index], zIndex: '1' },
-        { transform: 'translateY(-65px) scale(.97)', zIndex: '30', offset: .5 }, { ...target, zIndex: '30' }];
-      return [card.animate(frames, { duration: flip.duration, easing })];
+      const outgoing = flip.direction === 1 && index === flip.old;
+      const incoming = flip.direction === -1 && index === view.index;
+      if (outgoing || incoming) {
+        const firstLayer = outgoing ? '30' : '1';
+        const lastLayer = outgoing ? '1' : '30';
+        const peak = { transform: `translateY(${outgoing ? flip.lift : -liftDistance}px) scale(.98)`, offset: .4 };
+        // 在抬起的最高点一次换层，避免 z-index 插值时逐张穿过卡堆。
+        frames = [
+          { ...flip.before[index], zIndex: firstLayer, easing },
+          { ...peak, zIndex: firstLayer },
+          { ...peak, zIndex: lastLayer, easing: 'cubic-bezier(.3,0,.2,1)' },
+          { ...target, zIndex: lastLayer },
+        ];
+      }
+      return [card.animate(frames, { duration: flip.duration, easing: outgoing || incoming ? 'linear' : easing })];
     });
     void Promise.all(animations.current.map(animation => animation.finished.catch(() => {}))).then(() => {
       if (generation.current !== flip.token) return;
@@ -190,7 +201,7 @@ export function HomeMethodDeck({ method, name, items }: { method: MethodId; name
       const transform = before[old].transform as string;
       const y = transform === 'none' ? 0 : new DOMMatrixReadOnly(transform).m42;
       const duration = keyboard || !velocity ? DURATION : Math.round(Math.max(70, Math.min(DURATION, 100 / velocity)));
-      pending.current = { old, direction, token, keyboard, before, duration, lift: Math.min(-65, y) };
+      pending.current = { old, direction, token, keyboard, before, duration, lift: Math.min(-liftDistance, y) };
       setMotion('flip');
     }
     commit({ ...current.current, index });

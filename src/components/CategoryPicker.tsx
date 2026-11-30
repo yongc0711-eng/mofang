@@ -32,10 +32,12 @@ export function CategoryPicker({ groups, value, onChange }: {
       if (e.target === el && e.animationName === 'category-out') finish();
     };
     el.addEventListener('animationend', ended);
+    el.addEventListener('animationcancel', ended);
     // 动画被浏览器取消或用户中途打开“减少动态效果”时，也必须释放模态和滚动锁。
     const fallback = window.setTimeout(finish, 200);
     return () => {
       el.removeEventListener('animationend', ended);
+      el.removeEventListener('animationcancel', ended);
       window.clearTimeout(fallback);
     };
   }, [closing]);

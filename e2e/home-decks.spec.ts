@@ -123,6 +123,35 @@ test('首页搜索、真实进度和方法配色继续工作，宽屏无溢出',
 
 test.describe('正常动效与触屏', () => {
   test.use({ reducedMotion: 'no-preference' });
+  test('翻卡中途开启减少动效，封面保留原色并把焦点交给新卡', async ({ page }) => {
+    await page.goto('/');
+    const method = deck(page, 'cfop');
+    const cover = method.locator('.home-deck-cover');
+    const color = await cover.evaluate(el => getComputedStyle(el).backgroundColor);
+    await expand(method).focus();
+    // 在浏览器同一帧触发并暂停，避免机器速度影响对中间状态的检查。
+    const paused = await method.evaluate(async el => {
+      document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true }));
+      await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+      const animations = el.getAnimations({ subtree: true });
+      for (const animation of animations) {
+        animation.pause();
+        animation.currentTime = 64;
+      }
+      return animations.length;
+    });
+    expect(paused).toBeGreaterThan(0);
+    await expect(cover).toHaveCSS('background-color', color);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await idle(method);
+    await expect(front(method).locator('.set-card')).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(/#\/set\/f2l$/);
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.goBack();
+    await expect(method).toHaveAttribute('data-index', '1');
+    await expect(page.locator('.route')).toHaveCSS('animation-name', 'none');
+  });
   test('滑动归位后第一次轻点即可进入，返回不产生重复历史', async ({ page }) => {
     const session = await page.context().newCDPSession(page);
     try {

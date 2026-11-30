@@ -288,10 +288,13 @@ main { padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 16px); 
 }
 
 /* 页面进场 */
-.route { color: var(--text); animation: route-in 0.22s var(--ease); }
+.route { color: var(--text); }
+@media (prefers-reduced-motion: no-preference) {
+  .route[data-navigation="PUSH"], .route[data-navigation="REPLACE"] { animation: route-in 160ms var(--ease); }
+}
 @keyframes route-in {
-  from { opacity: 0; transform: translateY(6px); }
-  to { opacity: 1; transform: none; }
+  from { opacity: .72; }
+  to { opacity: 1; }
 }
 
 /* 导航 */
@@ -307,7 +310,7 @@ main { padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 16px); 
 .nav-icon {
   width: 22px; height: 22px; fill: none; stroke: currentColor;
   stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
-  transition: transform 0.25s var(--ease);
+  transition: transform 180ms var(--ease);
 }
 .nav-item.active .nav-icon { transform: translateY(-1px) scale(1.08); }
 
@@ -351,13 +354,14 @@ main { padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 16px); 
 .home-deck-cover-title h3 { margin: 0; font-size: 1.375rem; font-weight: 600; line-height: 1.2; letter-spacing: -.02em; }
 .home-deck-cover-title > span { color: var(--muted); font-size: .6875rem; white-space: nowrap; }
 .home-deck-cover-body > p { margin-top: 2px; color: var(--muted); font-size: .6875rem; }
-.home-deck-cover[aria-hidden="false"] {
+.home-deck-card.home-deck-cover {
   --text: var(--method-ink);
   --surface: var(--method-cover);
   --muted: color-mix(in srgb, var(--method-ink) 85%, var(--method-cover));
   --border: color-mix(in srgb, var(--method-ink) 26%, var(--method-cover));
   --accent: var(--method-ink);
   --accent-soft: color-mix(in srgb, var(--method-ink) 18%, var(--method-cover));
+  background: var(--surface);
   color: var(--text);
 }
 .home-deck-cover-title > h3 { font-weight: 750; }
@@ -405,10 +409,6 @@ main { padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 16px); 
   .set-title strong { font-size: calc(var(--fs-name) * 1.375); }
   .set-body .small { font-size: .75rem; }
 }
-@media (prefers-reduced-motion: reduce) {
-  /* 这里需要完全取消；全站的 0.01ms 降速仍会创建瞬时 CSS transition。 */
-  .home-method-deck, .home-method-deck * { transition: none !important; animation: none !important; }
-}
 
 /* 卡片和按钮的按压反馈 */
 .case-card {
@@ -419,16 +419,22 @@ main { padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 16px); 
 .chip, .btn, .fav-btn, .link-btn, .alg-form button, .alg-row {
   transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.12s ease;
 }
-.chip:active, .btn:active:not(:disabled), .fav-btn:active, .alg-form button:active:not(:disabled) { transform: scale(0.96); }
+@media (prefers-reduced-motion: no-preference) {
+  :where(.chip, .btn, .fav-btn, .link-btn, .alg-form button, .home-deck-expand, .home-deck-close):active:not(:disabled) {
+    transform: scale(.975);
+    transition-duration: 65ms;
+  }
+  .home-deck-expand, .home-deck-close { transition: transform 140ms var(--ease); }
+}
 .alg-small { line-height: 1.65; margin-top: 2px; }
 @keyframes card-in {
   from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: none; }
 }
-.fav-mark, .fav-on { animation: pop 0.28s var(--ease); }
+.fav-mark, .fav-on { animation: pop 190ms var(--ease); }
 @keyframes pop {
-  from { transform: scale(0.7); }
-  60% { transform: scale(1.12); }
+  from { transform: scale(.94); }
+  55% { transform: scale(1.045); }
   to { transform: scale(1); }
 }
 
@@ -439,7 +445,7 @@ main { padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 16px); 
 .seg-thumb {
   position: absolute; top: 3px; bottom: 3px; left: 3px; width: calc((100% - 6px) / 3);
   background: var(--surface); border-radius: var(--radius-small); box-shadow: 0 1px 3px rgb(0 0 0 / 0.16);
-  transition: transform 0.26s var(--ease);
+  transition: transform 180ms var(--ease);
 }
 
 .seg-thumb-2 { width: calc((100% - 6px) / 2); }
@@ -590,7 +596,7 @@ main { padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 16px); 
     display: block; position: absolute; top: 5px; bottom: 5px; left: 5px;
     width: calc((100% - 10px) / 4);
     background: var(--accent-soft); border-radius: 999px;
-    transition: transform 0.3s var(--ease);
+    transition: transform 190ms var(--ease);
   }
   .nav-item { position: relative; z-index: 1; border-radius: 999px; }
   .nav-item:active .nav-icon { transform: scale(0.88); }
@@ -667,9 +673,8 @@ main { padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 16px); 
 /* 系统设置了减少动态效果时，关掉界面动效（3D 播放由用户主动触发，不受影响） */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
-    animation-duration: 0.01ms !important;
-    animation-delay: 0ms !important;
-    transition-duration: 0.01ms !important;
+    animation: none !important;
+    transition: none !important;
   }
 }
 

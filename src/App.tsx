@@ -1,5 +1,5 @@
 import { type ReactNode, useEffect, useState, useSyncExternalStore } from 'react';
-import { HashRouter, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
+import { HashRouter, NavLink, Route, Routes, useLocation, useNavigate, useNavigationType } from 'react-router-dom';
 import { formulaTabTarget, isFormulaPath, shouldPopToFormula, tabLinkState } from './lib/nav';
 import { useScrollRestoration } from './lib/scrollRestoration';
 import { shouldShowUpdateNotice } from './lib/updateNotice';
@@ -114,9 +114,9 @@ function ScrollRestoration() {
 
 function AnimatedRoutes() {
   const { pathname, key } = useLocation();
-  // key 变化时重新挂载，触发进场动画
+  const navigation = useNavigationType();
   return (
-    <div className="route" key={pathname}>
+    <div className="route" key={pathname} data-navigation={navigation}>
       <Routes>
         <Route path="/" element={<HomePage key={key} />} />
         <Route path="/set/oll/lookup" element={<OllLookupPage key={key} />} />
