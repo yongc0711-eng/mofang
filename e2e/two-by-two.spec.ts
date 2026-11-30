@@ -30,7 +30,7 @@ async function checkDetail(page: Page, fixture: (typeof FIXTURES)[number]) {
 test('二阶：首页入口展开，三组各 42 条列表无横滚', async ({ page }) => {
   const width = page.viewportSize()!.width;
   await page.goto('/');
-  await expect(page.locator('.home-head')).toContainText('共 1337 条公式');
+  await expect(page.locator('.home-head')).toContainText('共 1340 条公式');
 
   const deck2x2 = page.locator('.home-method-deck[data-method="2x2"]');
   await expect(deck2x2).toBeVisible();

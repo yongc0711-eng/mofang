@@ -60,10 +60,10 @@ it('公式库先显示二阶纯文字封面，三阶标题下是 CFOP 与桥式'
   for (const [, body] of covers) expect(body).not.toContain('class="diagram"');
 });
 
-it('十四个链接按二阶、CFOP、桥式排序；展开和进入是相邻独立控件', () => {
+it('公式入口按二阶、CFOP、桥式、四阶排序；展开和进入是相邻独立控件', () => {
   const html = render();
   const links = [...html.matchAll(/href="\/set\/([a-z0-9]+)"/g)].map(match => match[1]);
-  expect(links).toEqual(['cll', 'eg1', 'eg2', 'f2l', 'oll', 'pll', 'coll', 'wv', 'zbls', 'zbll', 'cmll', 'lse', 'sbls', 'eolr']);
+  expect(links).toEqual(['cll', 'eg1', 'eg2', 'f2l', 'oll', 'pll', 'coll', 'wv', 'zbls', 'zbll', 'cmll', 'lse', 'sbls', 'eolr', '4x4']);
   expect([...html.matchAll(/<a[^>]*class="set-card"[^>]*>([\s\S]*?)<\/a>/g)]).toHaveLength(14);
   for (const [, content] of html.matchAll(/<a[^>]*class="set-card"[^>]*>([\s\S]*?)<\/a>/g)) expect(content).not.toContain('<button');
   expect(html.match(/inert=""/g)).toHaveLength(17); // 十四张未翻到的分组卡和三条收起标题

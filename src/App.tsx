@@ -7,6 +7,7 @@ import { getUi, setUi } from './lib/uiState';
 import { forceReload, RELOAD_WARNING_MESSAGE, versionChecker, watchVersionChecks } from './lib/version';
 import { CasePage } from './pages/CasePage';
 import { HomePage } from './pages/HomePage';
+import { FourByFourPage } from './pages/FourByFourPage';
 import { MePage } from './pages/MePage';
 import { MyCasesPage } from './pages/MyCasesPage';
 import { MY_CASE_FILTERS } from './lib/myCaseFilters';
@@ -148,6 +149,7 @@ function AnimatedRoutes() {
           <Route path="/" element={<HomePage key={key} />} />
           <Route path="/set/oll/lookup" element={<Navigate to="/set/oll" replace />} />
           <Route path="/set/:setId" element={<SetPage />} />
+          <Route path="/set/4x4/:formulaId?" element={<FourByFourPage />} />
           <Route path="/case/:caseId" element={<CasePage />} />
           <Route path="/search" element={<PlayPage />} />
           <Route path="/practice" element={<PracticePage />} />

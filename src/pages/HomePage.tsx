@@ -2,7 +2,9 @@ import { useContentReveal } from '../lib/useContentReveal';
 import { FormulaColors } from '../components/FormulaColors';
 import { browsePalette } from '../lib/colorScheme';
 import { useMemo } from 'react';
-import { useLocation } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
+import { FOUR_FORMULAS } from '../data/fourByFour';
+import { FourFormulaLink } from './FourByFourPage';
 import { useUiValue } from '../lib/uiState';
 import { HomeMethodDeck } from '../components/HomeMethodDeck';
 import { CaseDiagram } from '../components/CaseDiagram';
@@ -13,7 +15,7 @@ import { ALL_CASES, METHODS, SETS, getCase } from '../data';
 import { diagramColors2, is2x2Set } from '../lib/cases2';
 import { useDevicePrefs } from '../store/devicePrefs';
 import { primaryAlgOf, statusOf, useUserData } from '../store/userStore';
-import { matches } from '../lib/search';
+import { matches, squash } from '../lib/search';
 import { type SetId } from '../types';
 
 const TWO_BY_TWO_METHODS = METHODS.filter(({ id }) => id === '2x2');
@@ -22,6 +24,7 @@ const SEARCH_SIZES = [
   { id: 'all', label: '全部' },
   { id: '2x2', label: '二阶' },
   { id: '3x3', label: '三阶' },
+  { id: '4x4', label: '四阶' },
 ] as const;
 
 /** 每组用一个有代表性的情形做缩略图 */
@@ -55,7 +58,14 @@ export function HomePage() {
   const user = useUserData();
   const query = q.trim();
   const matchesQuery = useMemo(() => query ? ALL_CASES.filter(c => matches(c, query, user)) : [], [query, user]);
-  const results = searchSize === 'all' ? matchesQuery : matchesQuery.filter(c => is2x2Set(c.set) === (searchSize === '2x2'));
+  const results = searchSize === '4x4' ? [] : searchSize === 'all' ? matchesQuery : matchesQuery.filter(c => is2x2Set(c.set) === (searchSize === '2x2'));
+  const fourResults = query && (searchSize === 'all' || searchSize === '4x4') ? FOUR_FORMULAS.filter(c => {
+    const labels = `四阶 4阶 4x4 4×4 降阶法 ${c.name} ${c.stage} ${c.aliases} ${c.id}`.toLowerCase();
+    const fragment = squash(query);
+    return query.toLowerCase().split(/\s+/).every(word => labels.includes(word)) ||
+      (fragment.length > 0 && squash(c.alg).includes(fragment));
+  }) : [];
+  const resultCount = results.length + fourResults.length;
   const changeQuery = (value: string) => {
     setQ(value);
     if (!value.trim()) setSearchSize('all');
@@ -83,7 +93,7 @@ export function HomePage() {
       <header className="home-head">
         <h1 className="page-title">魔方公式</h1>
         <p className="muted small">
-          共 {ALL_CASES.length} 条公式，已掌握 {mastered} 条
+          共 {ALL_CASES.length + FOUR_FORMULAS.length} 条公式，已掌握 {mastered} 条
         </p>
         <div className="home-search-row">
           <input
@@ -109,10 +119,11 @@ export function HomePage() {
                   aria-pressed={searchSize === id} onClick={() => setSearchSize(id)}>{label}</button>
               ))}
             </div>
-            <p className="muted small" role="status">找到 {results.length} 条</p>
+            <p className="muted small" role="status">找到 {resultCount} 条</p>
           </div>
           <div ref={resultMotion}>
-            {!results.length && <p className="empty">没有匹配的公式</p>}
+            {!resultCount && <p className="empty">没有匹配的公式</p>}
+            {fourResults.map(c => <FourFormulaLink key={c.id} formula={c} />)}
             <CaseList cases={results} memoryKey={`search-limit:${key}`} filterKey={JSON.stringify([query, searchSize])} />
           </div>
         </section>
@@ -120,9 +131,13 @@ export function HomePage() {
       <section className="home-library" aria-labelledby="home-library-title">
         <h2 id="home-library-title">公式库</h2>
         {TWO_BY_TWO_METHODS.map(renderDeck)}
-        <section className="home-three-by-three" aria-labelledby="home-three-by-three-title">
+        <section className="home-three-by-three home-size-section" aria-labelledby="home-three-by-three-title">
           <h3 id="home-three-by-three-title">三阶</h3>
           <div className="home-decks">{THREE_BY_THREE_METHODS.map(renderDeck)}</div>
+        </section>
+        <section className="home-size-section" aria-labelledby="home-four-title">
+          <h3 id="home-four-title">四阶</h3>
+          <Link to="/set/4x4" className="case-card four-link"><span><strong>降阶法</strong><small className="muted">配棱 · OLL 特殊 · PLL 特殊</small></span><span aria-hidden="true">›</span></Link>
         </section>
       </section>
     </div>
