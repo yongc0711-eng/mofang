@@ -309,9 +309,13 @@ export function HomeMethodDeck({ method, name, items }: { method: MethodId | '4x
       const dx = Math.abs(drag.dx), dy = Math.abs(event.clientY - drag.y);
       if (Math.max(dx, dy) < 10) return;
       suppressClick.current = true;
-      // 一次触摸只判一次方向。斜向和纵向由浏览器处理，包括惯性滚动。
-      drag.axis = dx > 1.5 * dy ? 'card' : 'page';
-      if (drag.axis === 'page') return;
+      if (dy >= dx) {
+        drag.axis = 'page';
+        return;
+      }
+      // 略偏横的斜滑先等方向明确，避免手指的一点抖动抢走页面滚动。
+      if (dx - dy < 8) return;
+      drag.axis = 'card';
       startCardDrag(drag);
       event.currentTarget.setPointerCapture(event.pointerId);
     }
@@ -353,7 +357,8 @@ export function HomeMethodDeck({ method, name, items }: { method: MethodId | '4x
   }
 
   return <section className="home-method-deck" aria-label={`${name}卡堆`} data-method={method} data-index={view.index} data-expanded={view.expanded} data-motion={motion} aria-busy={motion !== 'idle'} onKeyDown={event => {
-    if (view.expanded || !['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+    if (view.expanded || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
     event.preventDefault();
     if (!event.repeat) flip(event.key === 'ArrowRight' ? 1 : -1, true);
   }}>

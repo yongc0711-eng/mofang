@@ -8,13 +8,14 @@ async function noOverflow(page: Page) {
   const widths = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, client: document.documentElement.clientWidth }));
   expect(widths.scroll).toBe(widths.client);
 }
-async function touchDrag(page: Page, origin: Locator, dx: number, dy: number, cancel = false) {
+async function touchDrag(page: Page, origin: Locator, dx: number, dy: number, cancel = false, steps = 2) {
   const box = (await origin.boundingBox())!;
   const x = box.x + box.width / 2, y = box.y + box.height / 2;
   const session = await page.context().newCDPSession(page);
   try {
     await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
-    for (const fraction of [.5, 1]) {
+    for (let step = 1; step <= steps; step++) {
+      const fraction = step / steps;
       await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + dx * fraction, y: y + dy * fraction }] });
     }
     await session.send('Input.dispatchTouchEvent', { type: cancel ? 'touchCancel' : 'touchEnd', touchPoints: [] });
@@ -25,6 +26,25 @@ async function swipe(page: Page, method: Locator, direction = 1, distance = 58, 
   await front(method).scrollIntoViewIfNeeded();
   await touchDrag(page, front(method), -direction * distance, 0, cancel);
   await idle(method);
+}
+
+async function pauseKeyboardFlip(page: Page, method: Locator, time: number) {
+  await expand(method).focus();
+  // 在首个动画帧暂停，避免测试进程再次读取页面时 220ms 动画已经结束。
+  const sample = await method.evaluateHandle((el, time) => ({
+    paused: new Promise<number>(resolve => el.addEventListener('keydown', () => requestAnimationFrame(() => {
+      const animations = el.getAnimations({ subtree: true });
+      for (const animation of animations) {
+        animation.pause();
+        animation.currentTime = time;
+      }
+      resolve(animations.length);
+    }), { once: true })),
+  }), time);
+  await page.keyboard.press('ArrowRight');
+  expect(await sample.evaluate(result => result.paused)).toBeGreaterThan(0);
+  await sample.dispose();
+  await expect(method).toHaveAttribute('data-motion', 'flip');
 }
 
 test('三卡堆：浅深色纯文字封面、卡内展开、十四入口与搜索行配色', async ({ page }) => {
@@ -128,7 +148,7 @@ test('首页搜索、真实进度和方法配色继续工作，宽屏无溢出',
 
 test.describe('正常动效与触屏', () => {
   test.use({ reducedMotion: 'no-preference' });
-  test('手指落在封面、分组或展开按钮上，上下及斜向拖动均能滚动页面', async ({ page }) => {
+  test('从封面、分组或展开按钮上下滑动可滚页，斜滑按主方向响应', async ({ page }) => {
     for (const [index, target, dx, dy] of [
       [0, '.home-deck-cover-body', 0, -84],
       [1, '.set-card', 0, 84],
@@ -151,6 +171,16 @@ test.describe('正常动效与触屏', () => {
       await expect(cfop.locator('[data-preview], [data-held], [data-leaving]')).toHaveCount(0);
       await expect(page).toHaveURL(/\/$/);
     }
+    await page.goto('/');
+    const cfop = deck(page, 'cfop'), roux = deck(page, 'roux');
+    await expand(roux).click();
+    await idle(roux);
+    await page.evaluate(() => window.scrollTo(0, 100));
+    // 第一小段横纵只差 4px，继续沿偏横的方向移动才翻卡。
+    await touchDrag(page, front(cfop), -88, -68, false, 5);
+    await expect(cfop).toHaveAttribute('data-index', '1');
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(100);
+    await expect(page).toHaveURL(/\/$/);
   });
 
   test('横滑展开按钮只翻卡，展开后从公式链接起手也能滚动', async ({ page }) => {
@@ -191,6 +221,17 @@ test.describe('正常动效与触屏', () => {
     await expect(cfop).toHaveAttribute('data-index', '1');
     await page.keyboard.press('ArrowLeft');
     await expect(expand(cfop)).toBeFocused();
+    await expect(cfop).toHaveAttribute('data-index', '0');
+    const shortcutsKept = await expand(cfop).evaluate(button => {
+      for (const modifier of ['altKey', 'ctrlKey', 'metaKey', 'shiftKey']) {
+        for (const key of ['ArrowLeft', 'ArrowRight']) {
+          const event = new KeyboardEvent('keydown', { key, [modifier]: true, bubbles: true, cancelable: true });
+          if (!button.dispatchEvent(event)) return false;
+        }
+      }
+      return true;
+    });
+    expect(shortcutsKept).toBe(true);
     await expect(cfop).toHaveAttribute('data-index', '0');
   });
 
@@ -296,19 +337,7 @@ test.describe('正常动效与触屏', () => {
     const method = deck(page, 'cfop');
     const cover = method.locator('.home-deck-cover');
     const color = await cover.evaluate(el => getComputedStyle(el).backgroundColor);
-    await expand(method).focus();
-    // 在浏览器同一帧触发并暂停，避免机器速度影响对中间状态的检查。
-    const paused = await method.evaluate(async el => {
-      document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
-      await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
-      const animations = el.getAnimations({ subtree: true });
-      for (const animation of animations) {
-        animation.pause();
-        animation.currentTime = 64;
-      }
-      return animations.length;
-    });
-    expect(paused).toBeGreaterThan(0);
+    await pauseKeyboardFlip(page, method, 64);
     await expect(cover).toHaveCSS('background-color', color);
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await idle(method);
@@ -349,10 +378,9 @@ test.describe('正常动效与触屏', () => {
     const errors: string[] = [];page.on('pageerror', error => errors.push(error.message));
     await page.goto('/');await expect(page.locator('.route')).toHaveCSS('transform', 'none');
     const cfop = deck(page, 'cfop'),roux = deck(page, 'roux');
-    await expand(cfop).focus();await page.keyboard.press('ArrowRight');
-    await expect(cfop).toHaveAttribute('data-index', '1');await expect(cfop).toHaveAttribute('data-motion', 'flip');
     // 把动画停在中途，确保这次触摸确实发生在上一张尚未归位时。
-    await cfop.evaluate(el => el.getAnimations({ subtree: true }).forEach(animation => { animation.pause();animation.currentTime = 60; }));
+    await pauseKeyboardFlip(page, cfop, 60);
+    await expect(cfop).toHaveAttribute('data-index', '1');
     const before = (await front(cfop).boundingBox())!;
     const session = await page.context().newCDPSession(page);
     async function rawSwipe(method: Locator, direction: number) {
@@ -410,10 +438,11 @@ test.describe('正常动效与触屏', () => {
     await swipe(page, cfop);await expect(cfop).toHaveAttribute('data-index', '0');
     for (const index of [1, 2, 3, 4, 0]) { await swipe(page, roux);await expect(roux).toHaveAttribute('data-index', String(index)); }
     await swipe(page, roux, -1);await expect(roux).toHaveAttribute('data-index', '4');await expect(cfop).toHaveAttribute('data-index', '0');
-    await expand(cfop).focus();await page.keyboard.press('ArrowRight');await expect(cfop).toHaveAttribute('data-motion', 'flip');
+    await pauseKeyboardFlip(page, cfop, 0);
     const timings = await cfop.evaluate(el => el.getAnimations({ subtree: true }).map(animation => ({ duration: animation.effect!.getTiming().duration, frames: (animation.effect as KeyframeEffect).getKeyframes() })));
     expect(timings.length).toBe(8);
     for (const timing of timings) { expect(timing.duration).toBe(220);expect(timing.frames.every(frame => !('opacity' in frame))).toBe(true); }
+    await cfop.evaluate(el => el.getAnimations({ subtree: true }).forEach(animation => animation.play()));
     await idle(cfop);await expect(front(cfop).locator('.set-card')).toBeFocused();await expect(page).toHaveURL(/\/$/);await noOverflow(page);
   });
 
