@@ -8,18 +8,22 @@ async function noOverflow(page: Page) {
   const widths = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, client: document.documentElement.clientWidth }));
   expect(widths.scroll).toBe(widths.client);
 }
-async function swipe(page: Page, method: Locator, direction = 1, distance = 58, cancel = false) {
-  await idle(method);
-  await front(method).scrollIntoViewIfNeeded();
-  const box = (await front(method).boundingBox())!;
-  const x = box.x + box.width * .36, y = box.y + 40;
+async function touchDrag(page: Page, origin: Locator, dx: number, dy: number, cancel = false) {
+  const box = (await origin.boundingBox())!;
+  const x = box.x + box.width / 2, y = box.y + box.height / 2;
   const session = await page.context().newCDPSession(page);
   try {
     await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
-    await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y - direction * distance / 2 }] });
-    await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y - direction * distance }] });
+    for (const fraction of [.5, 1]) {
+      await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + dx * fraction, y: y + dy * fraction }] });
+    }
     await session.send('Input.dispatchTouchEvent', { type: cancel ? 'touchCancel' : 'touchEnd', touchPoints: [] });
   } finally { await session.detach(); }
+}
+async function swipe(page: Page, method: Locator, direction = 1, distance = 58, cancel = false) {
+  await idle(method);
+  await front(method).scrollIntoViewIfNeeded();
+  await touchDrag(page, front(method), -direction * distance, 0, cancel);
   await idle(method);
 }
 
@@ -75,7 +79,7 @@ test('三卡堆：浅深色纯文字封面、卡内展开、十四入口与搜�
 
 test('展开与进入独立：直达原列表、返回保留位置和展开状态、键盘焦点', async ({ page }) => {
   await page.goto('/');const cfop = deck(page, 'cfop'),roux = deck(page, 'roux');
-  await expand(cfop).focus();await page.keyboard.press('ArrowUp');
+  await expand(cfop).focus();await page.keyboard.press('ArrowRight');
   await expect(cfop).toHaveAttribute('data-index', '1');
   await expect(front(cfop).locator('.set-card')).toBeFocused();
   await expand(cfop).click();await expect(cfop).toHaveAttribute('data-expanded', 'true');
@@ -88,9 +92,9 @@ test('展开与进入独立：直达原列表、返回保留位置和展开状�
   await expect(page.locator('.case-card')).toHaveCount(41);await page.locator('.set-back').click();
   await expect(cfop).toHaveAttribute('data-index', '1');await expect(cfop).toHaveAttribute('data-expanded', 'false');
   await expect(roux).toHaveAttribute('data-index', '0');
-  await expand(cfop).focus();await page.keyboard.press('ArrowDown');await expect(cfop).toHaveAttribute('data-index', '0');
-  await expect(expand(cfop)).toBeFocused();await page.keyboard.press('ArrowDown');await expect(cfop).toHaveAttribute('data-index', '7');
-  await expect(front(cfop).locator('.set-card')).toBeFocused();await page.keyboard.press('ArrowUp');await expect(cfop).toHaveAttribute('data-index', '0');
+  await expand(cfop).focus();await page.keyboard.press('ArrowLeft');await expect(cfop).toHaveAttribute('data-index', '0');
+  await expect(expand(cfop)).toBeFocused();await page.keyboard.press('ArrowLeft');await expect(cfop).toHaveAttribute('data-index', '7');
+  await expect(front(cfop).locator('.set-card')).toBeFocused();await page.keyboard.press('ArrowRight');await expect(cfop).toHaveAttribute('data-index', '0');
   expect(await cfop.evaluate(el => el.getAnimations({ subtree: true }).length)).toBe(0);
 });
 
@@ -124,6 +128,93 @@ test('首页搜索、真实进度和方法配色继续工作，宽屏无溢出',
 
 test.describe('正常动效与触屏', () => {
   test.use({ reducedMotion: 'no-preference' });
+  test('手指落在封面、分组或展开按钮上，上下及斜向拖动均能滚动页面', async ({ page }) => {
+    for (const [index, target, dx, dy] of [
+      [0, '.home-deck-cover-body', 0, -84],
+      [1, '.set-card', 0, 84],
+      [1, '.set-card', 60, -84],
+      [1, '.set-card', -80, -80],
+      [0, '.home-deck-expand', -60, 84],
+    ] as const) {
+      await page.goto('/');
+      const cfop = deck(page, 'cfop'), roux = deck(page, 'roux');
+      // 展开下方的桥式列表，使两种屏高都有足够的上下滚动空间。
+      await expand(roux).click();
+      await idle(roux);
+      if (index === 1) await swipe(page, cfop);
+      await page.evaluate(() => window.scrollTo(0, 100));
+      await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(100);
+      await touchDrag(page, front(cfop).locator(target), dx, dy);
+      await expect.poll(() => page.evaluate(() => window.scrollY).then(y => (100 - y) * Math.sign(dy))).toBeGreaterThan(20);
+      await expect(cfop).toHaveAttribute('data-index', String(index));
+      await expect(cfop).toHaveAttribute('data-expanded', 'false');
+      await expect(cfop.locator('[data-preview], [data-held], [data-leaving]')).toHaveCount(0);
+      await expect(page).toHaveURL(/\/$/);
+    }
+  });
+
+  test('横滑展开按钮只翻卡，展开后从公式链接起手也能滚动', async ({ page }) => {
+    await page.goto('/');
+    const cfop = deck(page, 'cfop');
+    await touchDrag(page, expand(cfop), -68, 12);
+    await expect(cfop).toHaveAttribute('data-index', '1');
+    await expect(cfop).toHaveAttribute('data-expanded', 'false');
+    await idle(cfop);
+    await expand(cfop).tap();
+    await idle(cfop);
+    await expect(cfop).toHaveAttribute('data-expanded', 'true');
+    const link = cfop.locator('a[href="#/set/oll"]');
+    await link.evaluate(el => el.scrollIntoView({ block: 'center' }));
+    const before = await page.evaluate(() => window.scrollY);
+    await touchDrag(page, link, 0, -80);
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(before + 20);
+    await expect(cfop).toHaveAttribute('data-index', '1');
+    await expect(cfop).toHaveAttribute('data-expanded', 'true');
+    await expect(page).toHaveURL(/\/$/);
+  });
+
+  test('卡堆有焦点时上下方向键滚动页面，左右方向键翻卡', async ({ page }) => {
+    await page.goto('/');
+    const cfop = deck(page, 'cfop'), roux = deck(page, 'roux');
+    await expand(roux).click();
+    await idle(roux);
+    await expand(cfop).focus();
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.keyboard.press('ArrowDown');
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(15);
+    await expect(cfop).toHaveAttribute('data-index', '0');
+    await page.keyboard.press('ArrowUp');
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+    await expect(cfop).toHaveAttribute('data-index', '0');
+    await page.keyboard.press('ArrowRight');
+    await expect(front(cfop).locator('.set-card')).toBeFocused();
+    await expect(cfop).toHaveAttribute('data-index', '1');
+    await page.keyboard.press('ArrowLeft');
+    await expect(expand(cfop)).toBeFocused();
+    await expect(cfop).toHaveAttribute('data-index', '0');
+  });
+
+  test('鼠标在分组链接上拖动时锁定起手方向，松手不会误进公式', async ({ page }) => {
+    await page.goto('/');
+    const cfop = deck(page, 'cfop');
+    await swipe(page, cfop);
+    const box = (await front(cfop).locator('.set-card').boundingBox())!;
+    const x = box.x + box.width / 2, y = box.y + 25;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x, y + 16);
+    await page.mouse.move(x - 70, y + 18);
+    await page.mouse.up();
+    await expect(cfop).toHaveAttribute('data-index', '1');
+    await expect(page).toHaveURL(/\/$/);
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x - 60, y + 8, { steps: 3 });
+    await page.mouse.up();
+    await expect(cfop).toHaveAttribute('data-index', '2');
+    await expect(page).toHaveURL(/\/$/);
+  });
+
   test('展开和收起时卡堆高度一次就位，下方卡堆从原位置平滑移动', async ({ page }) => {
     await page.goto('/');
     const cfop = deck(page, 'cfop');
@@ -158,16 +249,16 @@ test.describe('正常动效与触屏', () => {
       await idle(cfop);
     }
   });
-  test('上滑和下滑松手后沿原方向滑出，手指下露出正确的邻卡', async ({ page }) => {
+  test('左滑和右滑松手后沿原方向滑出，手指下露出正确的邻卡', async ({ page }) => {
     await page.goto('/');
     const method = deck(page, 'cfop');
     const session = await page.context().newCDPSession(page);
     try {
-      for (const [dy, next] of [[-64, 1], [64, 0]] as const) {
+      for (const [dx, next] of [[-64, 1], [64, 0]] as const) {
         const box = (await method.locator('.home-deck-pile').boundingBox())!;
         const x = box.x + 70, y = box.y + 60;
         await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
-        await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y + dy }] });
+        await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + dx, y }] });
         const neighbor = method.locator('.home-deck-card').nth(next);
         await expect(neighbor).toHaveAttribute('data-preview', '');
         await expect(neighbor.locator('.home-deck-position')).toHaveAttribute('aria-label', `第 ${next + 1} 张，共 8 张，循环翻阅`);
@@ -180,7 +271,7 @@ test.describe('正常动效与触屏', () => {
               const duration = Number(animation.effect!.getTiming().duration);
               const positions = [0, .2, .4].map(fraction => {
                 animation.currentTime = fraction * duration;
-                return new DOMMatrixReadOnly(getComputedStyle(card).transform).m42;
+                return new DOMMatrixReadOnly(getComputedStyle(card).transform).m41;
               });
               animation.play();
               resolve(positions);
@@ -191,9 +282,9 @@ test.describe('正常动效与触屏', () => {
         const positions = await samples.evaluate(sample => sample.result);
         await samples.dispose();
         expect(positions).toHaveLength(3);
-        expect(positions[0]).toBeCloseTo(dy, 0);
-        expect((positions[1] - positions[0]) * Math.sign(dy)).toBeGreaterThan(1);
-        expect((positions[2] - positions[1]) * Math.sign(dy)).toBeGreaterThan(1);
+        expect(positions[0]).toBeCloseTo(dx, 0);
+        expect((positions[1] - positions[0]) * Math.sign(dx)).toBeGreaterThan(1);
+        expect((positions[2] - positions[1]) * Math.sign(dx)).toBeGreaterThan(1);
         await idle(method);
         await expect(method).toHaveAttribute('data-index', String(next));
         await expect(method.locator('[data-preview], [data-leaving], [data-held]')).toHaveCount(0);
@@ -208,7 +299,7 @@ test.describe('正常动效与触屏', () => {
     await expand(method).focus();
     // 在浏览器同一帧触发并暂停，避免机器速度影响对中间状态的检查。
     const paused = await method.evaluate(async el => {
-      document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true }));
+      document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
       await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
       const animations = el.getAnimations({ subtree: true });
       for (const animation of animations) {
@@ -241,7 +332,7 @@ test.describe('正常动效与触屏', () => {
           const x = box.x + box.width * .36, y = box.y + 52;
           await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
           // 单个 move 可复现安卓触屏在归位后吞掉下一次轻点的问题。
-          await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y - 58 }] });
+          await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x - 58, y }] });
           await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
           await expect(method).toHaveAttribute('data-index', '1');await idle(method);
           await page.waitForTimeout(300);await expect(page).toHaveURL(/\/$/);
@@ -258,7 +349,7 @@ test.describe('正常动效与触屏', () => {
     const errors: string[] = [];page.on('pageerror', error => errors.push(error.message));
     await page.goto('/');await expect(page.locator('.route')).toHaveCSS('transform', 'none');
     const cfop = deck(page, 'cfop'),roux = deck(page, 'roux');
-    await expand(cfop).focus();await page.keyboard.press('ArrowUp');
+    await expand(cfop).focus();await page.keyboard.press('ArrowRight');
     await expect(cfop).toHaveAttribute('data-index', '1');await expect(cfop).toHaveAttribute('data-motion', 'flip');
     // 把动画停在中途，确保这次触摸确实发生在上一张尚未归位时。
     await cfop.evaluate(el => el.getAnimations({ subtree: true }).forEach(animation => { animation.pause();animation.currentTime = 60; }));
@@ -268,8 +359,8 @@ test.describe('正常动效与触屏', () => {
       const box = (await method.locator('.home-deck-pile').boundingBox())!;
       const x = box.x + box.width * .36,y = box.y + 52;
       await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
-      await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y - direction * 28 }] });
-      await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y - direction * 58 }] });
+      await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x - direction * 28, y }] });
+      await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x - direction * 58, y }] });
       await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     }
     try {
@@ -277,15 +368,15 @@ test.describe('正常动效与触屏', () => {
       const x = pile.x + pile.width * .36,y = pile.y + 52;
       await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
       const held = (await front(cfop).boundingBox())!;
-      expect(Math.abs(held.y - before.y)).toBeLessThan(.5);
-      await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y - 24 }] });
+      expect(Math.abs(held.x - before.x)).toBeLessThan(.5);
+      await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x - 24, y }] });
       await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => resolve())));
       const dragged = (await front(cfop).boundingBox())!;
-      expect(Math.abs(dragged.y - (held.y - 24))).toBeLessThan(1);
-      await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y - 58 }] });
+      expect(Math.abs(dragged.x - (held.x - 24))).toBeLessThan(1);
+      await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x - 58, y }] });
       await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
       await expect(cfop).toHaveAttribute('data-index', '2');
-      // 故意不等 idle：连续 10 次上滑、再 3 次下滑，每个手势都必须计入。
+      // 故意不等 idle：连续 10 次左滑、再 3 次右滑，每个手势都必须计入。
       for (let i = 0; i < 10; i += 1) {
         await rawSwipe(cfop, 1);await expect(cfop).toHaveAttribute('data-index', String((3 + i) % 8));
       }
@@ -319,7 +410,7 @@ test.describe('正常动效与触屏', () => {
     await swipe(page, cfop);await expect(cfop).toHaveAttribute('data-index', '0');
     for (const index of [1, 2, 3, 4, 0]) { await swipe(page, roux);await expect(roux).toHaveAttribute('data-index', String(index)); }
     await swipe(page, roux, -1);await expect(roux).toHaveAttribute('data-index', '4');await expect(cfop).toHaveAttribute('data-index', '0');
-    await expand(cfop).focus();await page.keyboard.press('ArrowUp');await expect(cfop).toHaveAttribute('data-motion', 'flip');
+    await expand(cfop).focus();await page.keyboard.press('ArrowRight');await expect(cfop).toHaveAttribute('data-motion', 'flip');
     const timings = await cfop.evaluate(el => el.getAnimations({ subtree: true }).map(animation => ({ duration: animation.effect!.getTiming().duration, frames: (animation.effect as KeyframeEffect).getKeyframes() })));
     expect(timings.length).toBe(8);
     for (const timing of timings) { expect(timing.duration).toBe(220);expect(timing.frames.every(frame => !('opacity' in frame))).toBe(true); }
@@ -334,7 +425,7 @@ test.describe('正常动效与触屏', () => {
     await cfop.locator('.home-deck-close').click();await idle(cfop);await expect(expand(cfop)).toBeFocused();
     await front(cfop).locator('.set-card').click();await expect(page).toHaveURL(/#\/set\/f2l$/);
     await page.goBack();await expect(cfop).toHaveAttribute('data-index', '1');await expect(cfop).toHaveAttribute('data-expanded', 'false');
-    await page.emulateMedia({ reducedMotion: 'reduce' });await expand(cfop).focus();await page.keyboard.press('ArrowDown');
+    await page.emulateMedia({ reducedMotion: 'reduce' });await expand(cfop).focus();await page.keyboard.press('ArrowLeft');
     await expect(cfop).toHaveAttribute('data-index', '0');await expect(cfop).toHaveAttribute('data-motion', 'idle');
     expect(await cfop.evaluate(el => el.getAnimations({ subtree: true }).length)).toBe(0);
     await expand(cfop).click();await expect(cfop).toHaveAttribute('data-expanded', 'true');await expect(cfop).toHaveAttribute('data-motion', 'idle');

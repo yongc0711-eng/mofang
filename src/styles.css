@@ -371,7 +371,7 @@ main { padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 16px); 
 .home-deck-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 0; margin-bottom: 0; overflow: clip; }
 .home-deck-header h3 { margin: 0; font-size: 1.0625rem; font-weight: 600; line-height: 1.4; }
 .home-method-deck[data-expanded="true"] .home-deck-header { height: 32px; margin-bottom: 12px; }
-.home-deck-pile { position: relative; height: calc(var(--home-deck-height) + 18px); overflow: clip; isolation: isolate; touch-action: pan-x; }
+.home-deck-pile { position: relative; height: calc(var(--home-deck-height) + 18px); overflow: clip; isolation: isolate; touch-action: pan-y pinch-zoom; }
 .home-method-deck[data-expanded="true"] .home-deck-pile { height: calc(var(--home-deck-items) * var(--home-deck-expanded-height) + (var(--home-deck-items) - 1) * 8px); touch-action: auto; }
 .home-deck-card { position: absolute; top: 18px; left: 0; width: 100%; height: var(--home-deck-height); border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); }
 .home-deck-card[aria-hidden="true"] { pointer-events: none; }

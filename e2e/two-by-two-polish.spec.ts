@@ -39,7 +39,7 @@ test('二阶首页：展开和翻卡的简短说明、掌握数与进度都在�
     await screenshot(page, `home-${colorScheme}`);
     await deck.getByRole('button', { name: '二阶，收起卡片', exact: true }).click();
     await deck.getByRole('button', { name: '二阶，展开全部分组', exact: true }).first().focus();
-    await page.keyboard.press('ArrowUp');
+    await page.keyboard.press('ArrowRight');
     const current = deck.locator('.home-deck-card[aria-hidden="false"] .set-card');
     await expect(current).toHaveCount(1);
     await fitsWithin(current.locator('.set-body'), current);

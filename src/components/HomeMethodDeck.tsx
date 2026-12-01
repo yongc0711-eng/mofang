@@ -14,8 +14,11 @@ export interface HomeDeckItem {
 }
 
 interface DeckView { index: number; expanded: boolean }
-interface Gesture { id: number; index: number; base: string; x: number; y: number; dx: number; dy: number; moved: boolean; time: number; preview?: HTMLElement }
-interface Flip { old: number; before: string[]; token: number; keyboard: boolean; duration: number; exitY: number }
+interface Gesture {
+  id: number; index: number; x: number; y: number; dx: number; time: number;
+  axis: 'pending' | 'page' | 'card'; base: string; preview?: HTMLElement;
+}
+interface Flip { old: number; before: string[]; token: number; keyboard: boolean; duration: number; exitX: number }
 
 const DURATION = 220;
 const easing = 'cubic-bezier(.2,.7,.2,1)';
@@ -120,14 +123,14 @@ export function HomeMethodDeck({ method, name, items }: { method: MethodId | '4x
   function paintDrag(drag: Gesture) {
     const card = cards.current[drag.index];
     if (!card) return;
-    const preview = cards.current[(drag.index + (drag.dy < 0 ? 1 : count - 1)) % count];
+    const preview = cards.current[(drag.index + (drag.dx < 0 ? 1 : count - 1)) % count];
     if (preview && preview !== drag.preview) {
       drag.preview?.removeAttribute('data-preview');
       drag.preview = preview;
       preview.dataset.preview = '';
       card.dataset.held = '';
     }
-    card.style.transform = `translateY(${drag.dy}px) ${drag.base}`;
+    card.style.transform = `translateX(${drag.dx}px) ${drag.base}`;
   }
 
   function clearPreview(drag: Gesture) {
@@ -138,10 +141,8 @@ export function HomeMethodDeck({ method, name, items }: { method: MethodId | '4x
   useEffect(() => {
     const element = pile.current!;
     const onTouchMove = (event: TouchEvent) => {
-      const drag = gesture.current;
-      // PointerEvent 的 preventDefault 不会取消浏览器的原生触摸手势。
-      // 只接管已识别的纵向翻卡，避免安卓把下一次轻点用于终止原生手势。
-      if (drag && Math.abs(drag.dy) > 9 && Math.abs(drag.dy) > Math.abs(drag.dx) * 1.1 && event.cancelable) event.preventDefault();
+      // 横滑归卡堆后结束浏览器这次手势，下一次轻点即可进入分组。
+      if (gesture.current?.axis === 'card' && event.touches.length === 1 && event.cancelable) event.preventDefault();
     };
     element.addEventListener('touchmove', onTouchMove, { passive: false });
     return () => element.removeEventListener('touchmove', onTouchMove);
@@ -205,7 +206,7 @@ export function HomeMethodDeck({ method, name, items }: { method: MethodId | '4x
         // 旧卡完全滑出裁切区后再回到堆内，运动中只插值 transform。
         leaving.current = card;
         card.dataset.leaving = '';
-        target = `translateY(${flip.exitY}px)`;
+        target = `translateX(${flip.exitX}px)`;
       }
       return [card.animate([{ transform: flip.before[index] }, { transform: target }], {
         duration: flip.duration, easing: index === flip.old ? slideEasing : easing,
@@ -226,11 +227,11 @@ export function HomeMethodDeck({ method, name, items }: { method: MethodId | '4x
     const token = ++generation.current;
     const animate = !reducedMotion() && !!cards.current[0]?.animate;
     if (animate) {
-      const y = new DOMMatrixReadOnly(before[old] === 'none' ? undefined : before[old]).m42;
-      const distance = pile.current!.clientHeight;
-      const exitY = direction === 1 ? Math.min(y, -distance) : Math.max(y, distance);
+      const x = new DOMMatrixReadOnly(before[old] === 'none' ? undefined : before[old]).m41;
+      const distance = pile.current!.clientWidth;
+      const exitX = direction === 1 ? Math.min(x, -distance) : Math.max(x, distance);
       const duration = keyboard || !velocity ? DURATION : Math.round(Math.max(120, Math.min(DURATION, 100 / velocity)));
-      pending.current = { old, token, keyboard, before, duration, exitY };
+      pending.current = { old, token, keyboard, before, duration, exitX };
       setMotion('flip');
     }
     commit({ ...current.current, index });
@@ -271,13 +272,20 @@ export function HomeMethodDeck({ method, name, items }: { method: MethodId | '4x
   function pointerDown(event: PointerEvent<HTMLDivElement>) {
     if (busy.current || !event.isPrimary || (event.pointerType === 'mouse' && event.button !== 0)) return;
     suppressClick.current = false;
-    if (current.current.expanded || (event.target as Element).closest('.home-deck-expand')) return;
+    if (current.current.expanded) return;
+    gesture.current = {
+      id: event.pointerId, index: current.current.index, x: event.clientX, y: event.clientY,
+      dx: 0, time: performance.now(), axis: 'pending', base: '',
+    };
+  }
+
+  function startCardDrag(drag: Gesture) {
     const before = freezeMotion();
-    const index = current.current.index;
+    drag.base = before[drag.index];
     // 手指抓住的卡保留当前帧；其余卡在背后归位，不挡住下一次操作。
     cards.current.forEach((card, cardIndex) => {
-      if (!card || cardIndex === index) return;
-      const depth = (cardIndex - index + count) % count;
+      if (!card || cardIndex === drag.index) return;
+      const depth = (cardIndex - drag.index + count) % count;
       const target = stackTransform(depth);
       if (before[cardIndex] === target) return;
       card.style.transform = target;
@@ -287,17 +295,26 @@ export function HomeMethodDeck({ method, name, items }: { method: MethodId | '4x
         void animation.finished.catch(() => {});
       }
     });
-    gesture.current = { id: event.pointerId, index, base: before[index], x: event.clientX, y: event.clientY, dx: 0, dy: 0, moved: false, time: performance.now() };
   }
 
   function pointerMove(event: PointerEvent<HTMLDivElement>) {
     const drag = gesture.current;
-    if (!drag || drag.id !== event.pointerId) return;
+    if (!drag || drag.id !== event.pointerId || drag.axis === 'page') return;
+    if (event.pointerType === 'mouse' && event.buttons === 0) {
+      release(event, true);
+      return;
+    }
     drag.dx = event.clientX - drag.x;
-    drag.dy = event.clientY - drag.y;
-    if (Math.hypot(drag.dx, drag.dy) > 9) { drag.moved = true; suppressClick.current = true; }
-    if (Math.abs(drag.dy) <= Math.abs(drag.dx) * 1.1 || Math.abs(drag.dy) <= 9) return;
-    if (!event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.setPointerCapture(event.pointerId);
+    if (drag.axis === 'pending') {
+      const dx = Math.abs(drag.dx), dy = Math.abs(event.clientY - drag.y);
+      if (Math.max(dx, dy) < 10) return;
+      suppressClick.current = true;
+      // 一次触摸只判一次方向。斜向和纵向由浏览器处理，包括惯性滚动。
+      drag.axis = dx > 1.5 * dy ? 'card' : 'page';
+      if (drag.axis === 'page') return;
+      startCardDrag(drag);
+      event.currentTarget.setPointerCapture(event.pointerId);
+    }
     if (dragFrame.current === null) dragFrame.current = requestAnimationFrame(() => {
       dragFrame.current = null;
       if (gesture.current === drag) paintDrag(drag);
@@ -310,18 +327,15 @@ export function HomeMethodDeck({ method, name, items }: { method: MethodId | '4x
     if (!drag || drag.id !== event.pointerId) return;
     gesture.current = null;
     cancelDragFrame();
-    if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
-    if (!drag.moved) {
-      const card = cards.current[drag.index];
-      if (card) settleCard(card, 100);
-      return;
-    }
-    suppressClick.current = true;
-    const velocity = Math.abs(drag.dy) / Math.max(1, performance.now() - drag.time);
-    const enough = Math.abs(drag.dy) > 38 || (Math.abs(drag.dy) > 22 && velocity > .45);
+    if (drag.axis !== 'card') return;
+    if (event.currentTarget.hasPointerCapture(drag.id)) event.currentTarget.releasePointerCapture(drag.id);
+    if (!cancelled) drag.dx = event.clientX - drag.x;
+    const distance = Math.abs(drag.dx);
+    const velocity = distance / Math.max(1, performance.now() - drag.time);
+    const enough = distance > 38 || (distance > 22 && velocity > .45);
     paintDrag(drag); // pointerup 可能早于下一帧，保留最后一个输入位置。
     clearPreview(drag);
-    if (!cancelled && enough && Math.abs(drag.dy) > Math.abs(drag.dx) * 1.15) { flip(drag.dy < 0 ? 1 : -1, false, velocity); return; }
+    if (!cancelled && enough) { flip(drag.dx < 0 ? 1 : -1, false, velocity); return; }
     const card = cards.current[drag.index];
     if (!card) return;
     settleCard(card, 150);
@@ -339,9 +353,9 @@ export function HomeMethodDeck({ method, name, items }: { method: MethodId | '4x
   }
 
   return <section className="home-method-deck" aria-label={`${name}卡堆`} data-method={method} data-index={view.index} data-expanded={view.expanded} data-motion={motion} aria-busy={motion !== 'idle'} onKeyDown={event => {
-    if (view.expanded || !['ArrowUp', 'ArrowDown'].includes(event.key)) return;
+    if (view.expanded || !['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
     event.preventDefault();
-    if (!event.repeat) flip(event.key === 'ArrowUp' ? 1 : -1, true);
+    if (!event.repeat) flip(event.key === 'ArrowRight' ? 1 : -1, true);
   }}>
     <div className="home-deck-header" aria-hidden={!view.expanded} inert={!view.expanded}>
       <h3>{name}</h3>
@@ -349,12 +363,7 @@ export function HomeMethodDeck({ method, name, items }: { method: MethodId | '4x
     </div>
     <div ref={pile} className="home-deck-pile" id={pileId} style={{ '--home-deck-items': items.length } as CSSProperties} onPointerDown={pointerDown} onPointerMove={pointerMove} onPointerUp={event => release(event)} onPointerCancel={event => release(event, true)} onLostPointerCapture={event => {
       // 触屏的隐式 capture 从子链接转到 pile 时也会冒泡 lost，不能中断新手势。
-      if (event.target !== event.currentTarget || event.currentTarget.hasPointerCapture(event.pointerId) || !gesture.current) return;
-      clearPreview(gesture.current);
-      gesture.current = null; suppressClick.current = true;
-      cancelDragFrame();
-      const card = cards.current[current.current.index];
-      if (card) settleCard(card, 100);
+      if (event.target === event.currentTarget && !event.currentTarget.hasPointerCapture(event.pointerId)) release(event, true);
     }} onClickCapture={event => {
       if (!busy.current && (!suppressClick.current || event.detail === 0)) return;
       event.preventDefault(); event.stopPropagation(); suppressClick.current = false;
@@ -364,7 +373,7 @@ export function HomeMethodDeck({ method, name, items }: { method: MethodId | '4x
         const available = view.expanded ? !!item : depth === 0;
         const transform = view.expanded && item ? `translateY(calc(${index - 1} * (var(--home-deck-expanded-height) + 8px)))` : stackTransform(depth);
         return <article key={item?.id ?? 'cover'} ref={node => { cards.current[index] = node; }} className={`home-deck-card${item ? '' : ' home-deck-cover'}`} data-cover={!item || undefined} data-set={item?.id} data-depth={view.expanded ? 0 : depth} aria-hidden={!available} inert={!available} hidden={!item && view.expanded && !showExitingCover} style={{ transform, zIndex: view.expanded && motion !== 'layout' ? 1 : 20 - depth }}>
-          {item ? <Link to={`/set/${item.id}`} className="set-card">
+          {item ? <Link to={`/set/${item.id}`} className="set-card" draggable={view.expanded ? undefined : false}>
             <div className="set-body">
               <div className="set-title"><strong>{item.name}</strong><span className="muted small" title={item.summary ? item.description : undefined}>{item.summary ?? item.description}</span></div>
               <span className="muted small">{item.done === undefined ? `${item.total} 条公式` : <>已掌握 {item.done} / {item.total}</>}</span>
