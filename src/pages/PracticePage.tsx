@@ -68,6 +68,7 @@ const FILTERS: { id: StatusFilter; label: string }[] = [
 
 interface PracticeFilters {
   sets: PracticeSetId[];
+  chain?: boolean;
   group: string;
   filter: StatusFilter;
   picked: string[];
@@ -94,12 +95,18 @@ function selectRequestedSet(selection: PracticeSelection, id: PracticeSetId): Pr
   return { size, scopes: { ...selection.scopes, [size]: { ...defaultFilters(), sets: [id] } } };
 }
 
-function selectRequestedScope(selection: PracticeSelection, id: PracticeSetId | null, filter: MyCaseFilter | null, size: PracticeSize): PracticeSelection {
+function selectRequestedScope(selection: PracticeSelection, id: PracticeSetId | null, filter: MyCaseFilter | null, size: PracticeSize, chain: boolean): PracticeSelection {
+  if (chain) {
+    return { size: 3, scopes: { ...selection.scopes, 3: { ...defaultFilters(), sets: ['zbls'], chain: true } } };
+  }
   if (filter) {
     const sets = id && sizeOfSet(id) === size ? [id] : [];
     return { size, scopes: { ...selection.scopes, [size]: { ...defaultFilters(), sets, filter } } };
   }
-  return id ? selectRequestedSet(selection, id) : selection;
+  if (!id) return selection;
+  const next = selectRequestedSet(selection, id);
+  const current = next.scopes[next.size];
+  return current.chain ? { ...next, scopes: { ...next.scopes, [next.size]: { ...current, chain: false } } } : next;
 }
 
 const IDLE: Timer = { phase: 'ready', elapsedMs: 0, runningSince: null };
@@ -185,7 +192,6 @@ function PracticeSettings() {
   const requestedSet = searchParams.get('set');
   const validRequested = requestedSet && isPracticeSet(requestedSet) ? requestedSet : null;
   const requestChain = validRequested === 'zbls' && searchParams.get('mode') === 'chain';
-  const [chainMode, setChainMode] = useState(requestChain);
   const favorites = searchParams.get('favorites');
   const status = searchParams.get('status');
   const sizeParam = searchParams.get('size');
@@ -210,14 +216,13 @@ function PracticeSettings() {
       };
     }
     const initial = { size, scopes };
-    return getUi(requestKey, false) ? initial : selectRequestedScope(initial, validRequested, directFilter, directSize);
+    return getUi(requestKey, false) ? initial : selectRequestedScope(initial, validRequested, directFilter, directSize, requestChain);
   });
   // 公式组和「我的」直达只应用一次。详情返回时沿用之后的手动选择。
   useLayoutEffect(() => {
     if ((!validRequested && !directFilter) || getUi(requestKey, false)) return;
     setUi(requestKey, true);
-    setChainMode(requestChain);
-    setSelection(current => selectRequestedScope(current, validRequested, directFilter, directSize));
+    setSelection(current => selectRequestedScope(current, validRequested, directFilter, directSize, requestChain));
   }, [requestKey, validRequested, directFilter, directSize, requestChain]);
   const { size, scopes } = selection;
   const optionsMotion = useContentReveal<HTMLDivElement>(size);
@@ -261,7 +266,7 @@ function PracticeSettings() {
   }));
 
   const zbPool = pool.filter(c => c.set === 'zbls');
-  const useChain = chainMode && size === 3 && zbPool.length > 0;
+  const useChain = !!scopes[size].chain && size === 3 && zbPool.length > 0;
   if (practicing) {
     const sessionPool = restored ? restored.poolIds.map((id) => getPracticeCase(id)!) : useChain ? zbPool : pool;
     return (
@@ -313,7 +318,10 @@ function PracticeSettings() {
           </div>
           <p className="muted small">不选就是当前阶数的全部公式组</p>
           {size === 3 && zbPool.length > 0 && <label className="practice-mode-option">
-            <input type="checkbox" checked={useChain} onChange={e => setChainMode(e.target.checked)} />
+            <input type="checkbox" checked={useChain} onChange={e => {
+              const checked = e.target.checked;
+              updateScope(() => ({ chain: checked }));
+            }} />
             <span><strong>ZBLS → ZBLL 连练</strong><small className="muted">从范围内选 ZBLS，接着解同一颗魔方的顶层。</small></span>
           </label>}
 
@@ -345,8 +353,7 @@ function PracticeSettings() {
           <PracticeLists key={size} size={size} candidates={candidates} picked={picked} open={showPicker}
             onToggle={() => updateScope(scope => ({ showPicker: !scope.showPicker }))}
             onClear={() => updateScope(() => ({ picked: [] }))} onPick={togglePick} onLoad={(list, start) => {
-              updateScope(() => ({ ...defaultFilters(), picked: list.caseIds, showPicker: true }));
-              setChainMode(false);
+              updateScope(() => ({ ...defaultFilters(), picked: list.caseIds, showPicker: true, chain: false }));
               if (start) setPracticing(true);
             }} />
           <SelfRecognitionOption />
