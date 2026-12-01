@@ -4,6 +4,8 @@ import { applyMove4, solved4, parseAlg4 } from '../lib/cube4';
 import { applyMove2, solved2 } from '../lib/cube2';
 import { Timeline, easeMove, type Engine } from '../lib/timeline';
 import type { CubeFinish, CubeScene } from './CubeScene';
+import { CubeSandbox, type SandboxStart } from './CubeSandbox';
+import { LoopPicker, PlayerDialog, type LoopRange } from './PlayerTools';
 
 const SPEEDS = [0.5, 1, 1.5, 2];
 const SPEED_KEY = 'mofang.player.speed';
@@ -55,6 +57,10 @@ export function CubePlayer({ alg, setup, autoPlay = true, mask = null, finish = 
 
   const time = useRef(0);
   const target = useRef<number | null>(null);
+  const repeatFrom = useRef<number | null>(null);
+  const [loop, setLoop] = useState<LoopRange | null>(null);
+  const [selectLoop, setSelectLoop] = useState(false);
+  const [sandbox, setSandbox] = useState<(SandboxStart & { step: number }) | null>(null);
   const raf = useRef(0);
   const [speed, setSpeed] = useState(loadSpeed);
   const speedRef = useRef(speed);
@@ -84,14 +90,16 @@ export function CubePlayer({ alg, setup, autoPlay = true, mask = null, finish = 
   const stop = useCallback(() => {
     cancelAnimationFrame(raf.current);
     target.current = null;
+    repeatFrom.current = null;
     setPlaying(false);
   }, []);
 
   /** 朝目标时间播放，到了就停 */
   const runTo = useCallback(
-    (to: number) => {
+    (to: number, repeat: number | null = null) => {
       const wasRunning = target.current !== null;
       target.current = to;
+      repeatFrom.current = repeat;
       setPlaying(true);
       if (wasRunning) return;
       let last = performance.now();
@@ -102,11 +110,12 @@ export function CubePlayer({ alg, setup, autoPlay = true, mask = null, finish = 
         const goal = target.current;
         if (goal === null) return;
         const t = time.current;
-        const next = goal > t ? Math.min(goal, t + dt) : Math.max(goal, t - dt);
+        const next = t === goal && repeatFrom.current !== null ? repeatFrom.current
+          : goal > t ? Math.min(goal, t + dt) : Math.max(goal, t - dt);
         time.current = next;
         draw();
-        if (next === goal) stop();
-        else raf.current = requestAnimationFrame(tick);
+        if (next === goal && repeatFrom.current === null) { stop(); return; }
+        raf.current = requestAnimationFrame(tick);
       };
       raf.current = requestAnimationFrame(tick);
     },
@@ -128,14 +137,16 @@ export function CubePlayer({ alg, setup, autoPlay = true, mask = null, finish = 
       stop();
       return;
     }
-    if (time.current >= tl.duration) time.current = 0;
-    runTo(tl.duration);
+    const from = loop ? tl.starts[loop.first - 1] : 0;
+    const to = loop ? tl.starts[loop.last] : tl.duration;
+    if (time.current < from || time.current >= to) time.current = from;
+    runTo(to, loop ? from : null);
   };
 
   /** 转动中再点一次，就在当前目标的基础上多走一步，点几次走几步 */
   const step = (direction: 1 | -1) => {
     const tl = tlRef.current;
-    const from = target.current ?? time.current;
+    const from = repeatFrom.current === null ? target.current ?? time.current : time.current;
     runTo(direction === 1 ? tl.nextBoundary(from) : tl.prevBoundary(from));
   };
 
@@ -188,6 +199,9 @@ export function CubePlayer({ alg, setup, autoPlay = true, mask = null, finish = 
     if (shown.current === timeline) return;
     const previous = shown.current;
     shown.current = timeline;
+    setLoop(null);
+    setSelectLoop(false);
+    setSandbox(null);
     // 同一起手的接续只延伸/截短时间线，保留当前帧与播放位置，不重算成公式的逆。
     if (setup !== undefined && previous.states[0].every((id, i) => id === timeline.states[0][i]) &&
         previous.moves.slice(0, Math.min(previous.moves.length, timeline.moves.length)).every((m, i) => m.base === timeline.moves[i].base && m.amount === timeline.moves[i].amount)) {
@@ -207,6 +221,14 @@ export function CubePlayer({ alg, setup, autoPlay = true, mask = null, finish = 
     } catch {
       // 记不住速度不影响播放
     }
+  };
+
+  const tryFromHere = () => {
+    if (!scene.current) return;
+    const frame = timeline.frameAt(time.current);
+    const completed = frame.move ? frame.moveIndex : frame.moveIndex + 1;
+    seek(timeline.starts[completed]);
+    setSandbox({ step: completed, state: timeline.states[completed], view: scene.current.getView(), mask, palette });
   };
 
   const atStart = position === 'start';
@@ -233,13 +255,34 @@ export function CubePlayer({ alg, setup, autoPlay = true, mask = null, finish = 
   const loading = <div className="player-loading"><span className="spinner" aria-hidden="true" />正在加载 3D 魔方…</div>;
   return (
     <div className="player" data-size={size === 3 ? undefined : size}>
-      {size === 2
-        ? <div className="player-stage"><div className="player-scene" ref={host}>{loading}</div></div>
-        : <div className="player-stage" ref={host}>{loading}</div>}
+      <div className="player-viewport">
+        {size === 2
+          ? <div className="player-stage"><div className="player-scene" ref={host}>{loading}</div></div>
+          : <div className="player-stage" ref={host}>{loading}</div>}
+        <div className="player-tools">
+          <button type="button" className="chip" aria-label="从这一步试转" disabled={!ready} onClick={tryFromHere}>试转</button>
+          <button type="button" className="chip" aria-label="分段循环" aria-pressed={loop !== null}
+            disabled={!ready || !tokens.length} onClick={() => { stop(); setSelectLoop(true); }}>分段</button>
+        </div>
+      </div>
+      {sandbox && <PlayerDialog title={sandbox.step ? `第 ${sandbox.step} 步后试转` : '从起手试转'} onClose={() => setSandbox(null)}>
+        <CubeSandbox size={size} start={sandbox} />
+      </PlayerDialog>}
+      {selectLoop && <PlayerDialog title="分段循环" closeLabel="关闭" onClose={() => setSelectLoop(false)}>
+        <LoopPicker tokens={tokens} initial={loop ?? { first: Math.max(1, moveIndex + 1), last: tokens.length }}
+          onStart={range => {
+            setLoop(range);
+            setSelectLoop(false);
+            const start = timeline.starts[range.first - 1];
+            seek(start);
+            runTo(timeline.starts[range.last], start);
+          }} onClear={loop ? () => { setLoop(null); setSelectLoop(false); } : undefined} />
+      </PlayerDialog>}
 
       <ol className="move-track" aria-label="公式步骤" ref={moveTrack} tabIndex={0}>
         {tokens.map((m, i) => (
-          <li key={`${i}-${m}`} className={i === moveIndex ? 'move-now' : i < moveIndex ? 'move-done' : ''}>
+          <li key={`${i}-${m}`} data-loop={loop && i + 1 >= loop.first && i + 1 <= loop.last || undefined}
+            className={i === moveIndex ? 'move-now' : i < moveIndex ? 'move-done' : ''}>
             {m}
           </li>
         ))}

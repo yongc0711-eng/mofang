@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ALL_CASES } from '../data';
-import { is2x2Set } from '../lib/cases2';
+import { ALL_PRACTICE_CASES, sizeOfSet } from '../lib/practiceCatalog';
 import { matchesMyCase, MY_CASE_FILTERS } from '../lib/myCaseFilters';
 import { clearReloadWarning, CURRENT_BUILD_ID, forceReload, hasReloadWarning, RELOAD_WARNING_MESSAGE, versionChecker } from '../lib/version';
 import { setDevicePrefs, useDevicePrefs } from '../store/devicePrefs';
@@ -65,8 +64,8 @@ export function MePage() {
   };
 
   const stats = MY_CASE_FILTERS.map(({ filter, label, path }) => {
-    const cases = ALL_CASES.filter(c => matchesMyCase(c, user, filter));
-    const size = cases.length > 0 && cases.every(c => is2x2Set(c.set)) ? 2 : 3;
+    const cases = ALL_PRACTICE_CASES.filter(c => matchesMyCase(c, user, filter));
+    const size = [3, 2, 4].find(n => cases.some(c => sizeOfSet(c.set) === n)) ?? 3;
     return { filter, label, path, size, count: cases.length };
   });
   const mastered = stats.find(stat => stat.filter === 'mastered')!.count;
@@ -76,9 +75,9 @@ export function MePage() {
       <section className="profile-progress">
         <div className="progress-heading">
           <h2>学习进度</h2>
-          <span>掌握率 {Math.round(mastered / ALL_CASES.length * 100)}%</span>
+          <span>掌握率 {Math.round(mastered / ALL_PRACTICE_CASES.length * 100)}%</span>
         </div>
-        <progress value={mastered} max={ALL_CASES.length} aria-label="公式掌握进度" />
+        <progress value={mastered} max={ALL_PRACTICE_CASES.length} aria-label="公式掌握进度" />
         <div className="stats">
           {stats.map(({ label, path, size, count }) => (
             <Link key={path} to={`/me/${path}?size=${size}`} state={{ fromMe: true }}>

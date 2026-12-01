@@ -8,6 +8,7 @@ import { getCase } from '../data';
 import type { AlgCase } from '../types';
 import { EOLR_NUISANCE_ALGS } from '../data/eolr';
 import { ZBLL_CASES } from '../data/zbll';
+import { zbChainTarget } from './zbChain';
 import { solved } from './cube';
 
 export interface TargetSample { state: State; auf: string; variation: number }
@@ -24,7 +25,7 @@ export function sampleTarget(c: AlgCase, reference: string, rand = Math.random):
   if (c.set === 'zbls') {
     // 从真实 ZBLL 局面撤回插槽动作，实物做完这一题恰好回到该顶层。
     const variation = Math.max(0, Math.min(ZBLL_CASES.length - 1, Math.floor(rand() * ZBLL_CASES.length)));
-    const state = compose(caseState(ZBLL_CASES[variation]), caseState(c));
+    const state = zbChainTarget(c, ZBLL_CASES[variation]);
     return { state, auf, variation };
   }
   const variation = c.set === 'eolr' ? Math.min(11,Math.max(0,Math.floor(rand() * 12))) : ['oll', 'cmll'].includes(c.set) ? Math.min(2, Math.floor(rand() * 3)) : 0;

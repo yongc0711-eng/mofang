@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams, useLocation, useNavigate } from 'react-router-dom';
 import { CubePlayer } from '../components/CubePlayer';
 import { useDevicePrefs } from '../store/devicePrefs';
+import { formatTime, setStatus, STATUS_LABEL, statusOf, timeStats, toggleFavorite, useUserData } from '../store/userStore';
 import { FOUR_FORMULAS, type FourFormula } from '../data/fourByFour';
 import { FACES, type Face } from '../lib/cube';
 import { fourFrames, fourSetup } from '../lib/cube4';
@@ -18,10 +19,14 @@ export function FourThumbnail({ formula }: { formula: FourFormula }) {
     </svg>;
 }
 
-export function FourFormulaLink({ formula }: { formula: FourFormula }) {
-  return <Link className="case-card four-link" to={`/set/4x4/${formula.id}`}>
+export function FourFormulaLink({ formula, returnToList = false }: { formula: FourFormula; returnToList?: boolean }) {
+  const user = useUserData();
+  const status = statusOf(formula, user);
+  return <Link className="case-card four-link" to={`/set/4x4/${formula.id}`} state={{ returnToList }}>
     <FourThumbnail formula={formula} />
-    <span className="four-link-body"><strong>{formula.name}</strong><small className="muted">四阶 · {formula.stage}</small><code>{formula.alg}</code></span>
+    <span className="four-link-body"><strong>{formula.name}</strong>
+      <small className="muted">四阶 · {formula.stage}{status !== 'none' && ` · ${STATUS_LABEL[status]}`}{user.cases[formula.id]?.favorite && ' · 已收藏'}</small>
+      <code>{formula.alg}</code></span>
     <span aria-hidden="true">›</span>
   </Link>;
 }
@@ -31,14 +36,30 @@ const offsets: Record<Face, [number, number]> = { L:[0,1], F:[1,1], R:[2,1], B:[
 
 function Demonstration({ formula }: { formula: FourFormula }) {
   const prefs = useDevicePrefs();
+  const user = useUserData();
+  const favorite = !!user.cases[formula.id]?.favorite;
+  const learned = statusOf(formula, user);
+  const stats = timeStats(formula.id, user);
   const [step, setStep] = useState(0);
   const frames = useMemo(() => fourFrames(formula.alg), [formula]);
   const turns = formula.alg.split(' ');
   return <>
-    <h1 className="page-title">{formula.name}</h1>
+    <div className="four-heading">
+      <h1 className="page-title">{formula.name}</h1>
+      <button type="button" className={`fav-btn ${favorite ? 'fav-on' : ''}`} aria-pressed={favorite}
+        onClick={() => toggleFavorite(formula.id)}>{favorite ? '★ 已收藏' : '☆ 收藏'}</button>
+    </div>
     <p>{formula.cue}</p>
     <CubePlayer size={4} alg={formula.alg} autoPlay={false} finish={prefs.finish} onStep={setStep} />
     <p className="four-alg"><code>{formula.alg}</code></p>
+    <div className="button-row four-actions">
+      <Link className="chip" to={`/practice?case=${formula.id}`} state={{ fromFormula: `/set/4x4/${formula.id}` }}>练这题</Link>
+      <div role="group" className="chips" aria-label="学习状态">
+        {(['none', 'learning', 'mastered'] as const).map(s => <button key={s} type="button" className={`chip ${s === learned ? 'chip-on' : ''}`}
+          aria-pressed={learned === s} onClick={() => setStatus(formula.id, s)}>{STATUS_LABEL[s]}</button>)}
+      </div>
+    </div>
+    {stats && <p className="muted small">最近 {stats.count} 次 · 上次 {formatTime(stats.last)} 秒 · 平均 {formatTime(stats.avg)} 秒 · 最快 {formatTime(stats.best)} 秒</p>}
     <details className="four-setup">
       <summary>同步展开图</summary>
     <svg className="four-net" viewBox="0 0 232 174" role="img" aria-label={`四阶六面展开图，第 ${step} 步`}>
@@ -62,12 +83,16 @@ function Demonstration({ formula }: { formula: FourFormula }) {
 
 export function FourByFourPage() {
   const { formulaId } = useParams();
+  const { state } = useLocation();
+  const navigate = useNavigate();
   const formula = FOUR_FORMULAS.find(item => item.id === formulaId);
   return <div className="page four-page">
-    <Link className="set-back" to={formulaId ? '/set/4x4' : '/'}>{formulaId ? '‹ 四阶降阶法' : '‹ 公式库'}</Link>
+    {state?.returnToList ? <button className="back" type="button" onClick={() => navigate(-1)}>‹ 返回</button>
+      : <Link className="set-back" to={formulaId ? '/set/4x4' : '/'}>{formulaId ? '‹ 四阶降阶法' : '‹ 公式库'}</Link>}
     {formula ? <Demonstration key={formula.id} formula={formula} /> : formulaId ? <p>找不到这个四阶公式。</p> : <>
       <h1 className="page-title">四阶降阶法</h1>
       <p className="muted">先拼好六面中心，再配齐十二组棱。随后按三阶还原，遇到顶层特殊情况时使用对应公式。</p>
+      <p className="set-advanced"><Link className="chip" to="/practice?set=4x4">练习四阶降阶法</Link></p>
       {FOUR_FORMULAS.map(item => <FourFormulaLink key={item.id} formula={item} />)}
     </>}
   </div>;

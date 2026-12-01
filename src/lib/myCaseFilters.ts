@@ -10,6 +10,6 @@ export const MY_CASE_FILTERS = [
 export type MyCaseList = (typeof MY_CASE_FILTERS)[number];
 export type MyCaseFilter = MyCaseList['filter'];
 
-export function matchesMyCase(c: AlgCase, user: UserData, filter: MyCaseFilter | 'none') {
+export function matchesMyCase(c: Pick<AlgCase, 'id'>, user: UserData, filter: MyCaseFilter | 'none') {
   return filter === 'favorite' ? !!user.cases[c.id]?.favorite : statusOf(c, user) === filter;
 }

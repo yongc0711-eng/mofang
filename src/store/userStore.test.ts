@@ -6,6 +6,8 @@ import {
   exportUserData,
   importUserData,
   primaryAlgOf,
+  savePracticeList,
+  removePracticeList,
   removeCustomAlg,
   setPrimaryAlg,
   timeStats,
@@ -20,6 +22,23 @@ const [c, other] = getSet('pll')!.cases;
 const solving = `U U' ${c.algs[0]}`;
 /** 肯定解决不了 c 的公式：另一个情形的公式 */
 const wrong = other.algs[0];
+
+it('具名练习单增删改与备份迁移，重复、跨阶和不存在的 ID 分别清洗', () => {
+  importUserData(JSON.stringify(empty));
+  const list = savePracticeList(3, ' 易混 ', ['pll-t', 'pll-t', 'oll-1', 'oll-parity', 'missing']);
+  expect(list).toMatchObject({ name: '易混', caseIds: ['pll-t', 'oll-1'] });
+  expect(() => savePracticeList(3, '易混', ['oll-1'])).toThrow('同名');
+  const four = savePracticeList(4, '易混', ['oll-parity']);
+  const edited = savePracticeList(3, '周末', ['pll-t'], list.id);
+  const backup = exportUserData();
+  importUserData(JSON.stringify(empty));
+  expect(user().practiceLists).toBeUndefined();
+  importUserData(backup);
+  expect(user().practiceLists).toEqual([edited, four]);
+  removePracticeList(list.id);
+  expect(user().practiceLists).toEqual([four]);
+  expect(() => savePracticeList(3, '周末', ['pll-t'], list.id)).toThrow('已删除');
+});
 
 describe('主公式', () => {
   beforeEach(() => importUserData(JSON.stringify(empty)));

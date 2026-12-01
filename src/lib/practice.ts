@@ -58,7 +58,7 @@ export function scrambleFor(c: AlgCase, rand: () => number = Math.random): strin
 const STATUS_WEIGHT: Record<LearnStatus, number> = { learning: 3, none: 1, mastered: 0.5 };
 
 /** 出题权重：学习中优先；没练过的略高；平均用时越慢权重越高 */
-export function weightOf(c: AlgCase, user: UserData, meanAvg: number): number {
+export function weightOf(c: Pick<AlgCase, 'id'>, user: UserData, meanAvg: number): number {
   const u = user.cases[c.id];
   const status = u?.status ?? 'none';
   const t = u?.times?.filter((x) => Number.isFinite(x));
@@ -71,12 +71,12 @@ export function weightOf(c: AlgCase, user: UserData, meanAvg: number): number {
 }
 
 /** 按权重随机选一个，尽量不和上一题相同 */
-export function pickCase(
-  pool: AlgCase[],
+export function pickCase<T extends Pick<AlgCase, 'id'>>(
+  pool: readonly T[],
   user: UserData,
   lastId: string | null,
   rand: () => number = Math.random,
-): AlgCase | null {
+): T | null {
   if (!pool.length) return null;
   const choices = pool.length > 1 ? pool.filter((c) => c.id !== lastId) : pool;
   const avgs = pool.flatMap((c) => {

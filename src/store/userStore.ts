@@ -1,7 +1,8 @@
 import { useSyncExternalStore } from 'react';
 import { algSolvesCase } from '../lib/cases';
 import { algSolvesCase2, is2x2Set } from '../lib/cases2';
-import { type AlgCase, type LearnStatus, type UserCaseData, type UserData } from '../types';
+import { getPracticeCase, sizeOfSet } from '../lib/practiceCatalog';
+import { type AlgCase, type LearnStatus, type PracticeList, type UserCaseData, type UserData } from '../types';
 
 /**
  * 用户数据（进度、收藏、自定义公式）只存在本机浏览器。
@@ -15,10 +16,29 @@ function load(): UserData {
     const raw = localStorage.getItem(KEY);
     if (!raw) return EMPTY;
     const parsed = JSON.parse(raw) as UserData;
-    return parsed?.version === 1 && parsed.cases ? parsed : EMPTY;
+    if (parsed?.version !== 1 || !parsed.cases) return EMPTY;
+    const practiceLists = cleanLists(parsed.practiceLists);
+    return { version: 1, cases: parsed.cases, ...(practiceLists.length ? { practiceLists } : {}) };
   } catch {
     return EMPTY;
   }
+}
+
+function cleanLists(value: unknown): PracticeList[] {
+  if (!Array.isArray(value)) return [];
+  const result: PracticeList[] = [];
+  for (const item of value) {
+    if (!item || typeof item.id !== 'string' || !item.id || typeof item.name !== 'string' ||
+        !item.name.trim() || ![2, 3, 4].includes(item.size) || !Array.isArray(item.caseIds)) continue;
+    const caseIds = [...new Set<string>(item.caseIds.filter((id: unknown) => {
+      const c = typeof id === 'string' && getPracticeCase(id);
+      return c && sizeOfSet(c.set) === item.size;
+    }))];
+    if (caseIds.length && !result.some(list => list.id === item.id)) {
+      result.push({ id: item.id, name: item.name.trim(), size: item.size, caseIds });
+    }
+  }
+  return result;
 }
 
 let data: UserData = typeof localStorage === 'undefined' ? EMPTY : load();
@@ -49,6 +69,21 @@ export const setStatus = (id: string, status: LearnStatus) => patchCase(id, (c) 
 
 export const toggleFavorite = (id: string) => patchCase(id, (c) => ({ ...c, favorite: !c.favorite }));
 
+export function savePracticeList(size: PracticeList['size'], name: string, caseIds: string[], editId?: string) {
+  const lists = data.practiceLists ?? [];
+  const id = editId ?? globalThis.crypto?.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+  const [list] = cleanLists([{ id, name, size, caseIds }]);
+  if (!list) throw new Error('请填写练习单名称并至少选一个情形');
+  if (lists.some(old => old.size === size && old.name === list.name && old.id !== list.id)) throw new Error('这个阶数已有同名练习单');
+  if (editId && !lists.some(old => old.id === editId && old.size === size)) throw new Error('这张练习单已删除');
+  commit({ ...data, practiceLists: editId ? lists.map(old => old.id === editId ? list : old) : [...lists, list] });
+  return list;
+}
+
+export function removePracticeList(id: string) {
+  commit({ ...data, practiceLists: data.practiceLists?.filter(list => list.id !== id) });
+}
+
 export const setPrimaryAlg = (id: string, alg: string) => patchCase(id, (c) => ({ ...c, primaryAlg: alg }));
 
 /** setPrimary 为 false 时只保存，不改变当前主公式（强制保存解决不了情形的公式时用） */
@@ -70,6 +105,14 @@ const MAX_TIMES = 10;
 
 export const addTime = (id: string, ms: number) =>
   patchCase(id, (c) => ({ ...c, times: [...(c.times ?? []), ms].slice(-MAX_TIMES) }));
+
+export function addSplitTimes(firstId: string, firstMs: number, secondId: string, secondMs: number) {
+  const cases = { ...data.cases };
+  for (const [id, ms] of [[firstId, firstMs], [secondId, secondMs]] as const) {
+    cases[id] = { ...cases[id], times: [...(cases[id]?.times ?? []), ms].slice(-MAX_TIMES) };
+  }
+  commit({ ...data, cases });
+}
 
 export const clearTimes = (id: string) => patchCase(id, ({ times: _t, ...rest }) => rest);
 
@@ -115,7 +158,8 @@ export function importUserData(json: string) {
   const cases = Object.fromEntries(
     Object.entries(parsed.cases).flatMap(([id, value]) => isPlainObject(value) ? [[id, sanitizeCase(value)]] : []),
   );
-  commit({ version: 1, cases });
+  const practiceLists = cleanLists(parsed.practiceLists);
+  commit({ version: 1, cases, ...(practiceLists.length ? { practiceLists } : {}) });
 }
 const solvesCache = new Map<string, boolean>();
 /** 自定义公式能否解决这个情形；结果缓存，列表页每次渲染都会问 */
@@ -145,7 +189,7 @@ export function primaryAlgOf(c: AlgCase, user: UserData): string {
   return (u?.customAlgs ?? []).includes(p) && customSolves(c, p) ? p : c.algs[0];
 }
 
-export const statusOf = (c: AlgCase, user: UserData): LearnStatus => user.cases[c.id]?.status ?? 'none';
+export const statusOf = (c: Pick<AlgCase, 'id'>, user: UserData): LearnStatus => user.cases[c.id]?.status ?? 'none';
 
 export const STATUS_LABEL: Record<LearnStatus, string> = {
   none: '未学',

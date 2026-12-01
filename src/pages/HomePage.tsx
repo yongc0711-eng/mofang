@@ -72,7 +72,8 @@ export function HomePage() {
   };
   const resultMotion = useContentReveal<HTMLDivElement>(query ? searchSize : '');
   const prefs = useDevicePrefs();
-  const mastered = ALL_CASES.filter((c) => statusOf(c, user) === 'mastered').length;
+  const fourMastered = FOUR_FORMULAS.filter(c => statusOf(c, user) === 'mastered').length;
+  const mastered = ALL_CASES.filter((c) => statusOf(c, user) === 'mastered').length + fourMastered;
   const renderDeck = (method: (typeof METHODS)[number]) => {
     const items = SETS.filter((set) => set.method === method.id).map((set) => {
       const cover = getCase(COVER[set.id]) ?? set.cases[0];
@@ -136,7 +137,7 @@ export function HomePage() {
           <div className="home-decks">{THREE_BY_THREE_METHODS.map(renderDeck)}</div>
         </section>
         <HomeMethodDeck method="4x4" name="四阶" items={[{
-          id: '4x4', name: '降阶法', description: '配棱 · OLL 特殊 · PLL 特殊', total: FOUR_FORMULAS.length,
+          id: '4x4', name: '降阶法', description: '配棱 · OLL 特殊 · PLL 特殊', total: FOUR_FORMULAS.length, done: fourMastered,
           diagram: <div className="diagram"><FourThumbnail formula={FOUR_FORMULAS[0]} /></div>,
         }]} />
       </section>

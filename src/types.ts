@@ -55,4 +55,12 @@ export interface UserCaseData {
 export interface UserData {
   version: 1;
   cases: Record<string, UserCaseData>;
+  practiceLists?: PracticeList[];
+}
+
+export interface PracticeList {
+  id: string;
+  name: string;
+  size: 2 | 3 | 4;
+  caseIds: string[];
 }

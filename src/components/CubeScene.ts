@@ -250,6 +250,17 @@ export class CubeScene {
     this.renderer.render(this.scene, this.camera);
   }
 
+  getView() {
+    return { yaw: this.yaw, pitch: this.pitch };
+  }
+
+  setView(view: { yaw: number; pitch: number }) {
+    this.yaw = view.yaw;
+    this.pitch = view.pitch;
+    this.applyView();
+    this.redraw();
+  }
+
   private applyView() {
     // 先绕竖轴转，再整体俯仰，这样拖动方向始终符合直觉
     const yawQ = new Quaternion().setFromAxisAngle(AXES[1], -this.yaw);

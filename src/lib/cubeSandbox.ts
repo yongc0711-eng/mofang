@@ -19,7 +19,9 @@ export const moveDuration = (move: Move) => move.amount === 2 ? 240 : 160;
 /** Sticker state stays in the current frame, including rotated centers; never normalize. */
 export class Sandbox {
   state: number[];
-  constructor(readonly size: 2 | 3 | 4 = 3) { this.state = size === 4 ? solved4() : size === 2 ? solved2() : solved(); }
+  constructor(readonly size: 2 | 3 | 4 = 3, private readonly start = size === 4 ? solved4() : size === 2 ? solved2() : solved()) {
+    this.state = [...start];
+  }
   suffix: Suffix = '';
   history: Move[] = [];
   queue: { move: Move; record: boolean }[] = [];
@@ -37,7 +39,7 @@ export class Sandbox {
     return true;
   }
   reset() {
-    this.state = this.size === 4 ? solved4() : this.size === 2 ? solved2() : solved(); this.queue = []; this.active = null; this.history = []; this.suffix = '';
+    this.state = [...this.start]; this.queue = []; this.active = null; this.history = []; this.suffix = '';
   }
   tick(dt: number) {
     let remaining = Math.max(0, dt);

@@ -23,8 +23,9 @@ it('保留十五个方法入口、图解、说明、掌握数与进度', () => {
   expect(html.match(/class="set-card"/g)).toHaveLength(15);
   expect(html.match(/class="diagram"/g)).toHaveLength(14);
   expect(html.match(/class="diagram eolr-diagram"/g)).toHaveLength(1);
-  expect(html.match(/class="progress" aria-hidden="true"/g)).toHaveLength(14);
-  expect(html.match(/已掌握 0 \/ /g)).toHaveLength(14);
+  expect(html.match(/class="progress" aria-hidden="true"/g)).toHaveLength(15);
+  expect(html.match(/已掌握 0 \/ /g)).toHaveLength(15);
+  expect(html).toContain('已掌握 0 / 4<');
   expect(html.match(/class="home-deck-expand"/g)).toHaveLength(19);
   for (const set of SETS) {
     expect(html).toContain(set.name);

@@ -1,5 +1,5 @@
 import { useContentReveal } from '../lib/useContentReveal';
-import { SANDBOX_PALETTE } from '../lib/colorScheme';
+import { SANDBOX_PALETTE, type Palette } from '../lib/colorScheme';
 import { useEffect, useRef, useState } from 'react';
 import { Sandbox, MAIN_KEYS, MORE_KEYS, FOUR_KEYS, TWO_KEYS, type Suffix } from '../lib/cubeSandbox';
 import { easeMove } from '../lib/timeline';
@@ -7,15 +7,22 @@ import { movesToString } from '../lib/alg';
 import { useDevicePrefs } from '../store/devicePrefs';
 import type { CubeScene } from './CubeScene';
 
-export function CubeSandbox({ size = 3 }: { size?: 2 | 3 | 4 }) {
-  return <SandboxBody key={size} size={size} />;
+export interface SandboxStart {
+  state: number[];
+  view: ReturnType<CubeScene['getView']>;
+  palette?: Palette;
+  mask?: ((id: number) => boolean) | null;
+}
+
+export function CubeSandbox({ size = 3, start }: { size?: 2 | 3 | 4; start?: SandboxStart }) {
+  return <SandboxBody key={size} size={size} start={start} />;
 }
 
 /** A size change remounts the model and scene together, cancelling old async work. */
-function SandboxBody({ size }: { size: 2 | 3 | 4 }) {
+function SandboxBody({ size, start }: { size: 2 | 3 | 4; start?: SandboxStart }) {
   const host = useRef<HTMLDivElement>(null);
   const scene = useRef<CubeScene | null>(null);
-  const [model] = useState(() => new Sandbox(size));
+  const [model] = useState(() => new Sandbox(size, start?.state));
   const raf = useRef(0);
   const [ready, setReady] = useState(false);
   const [error, setError] = useState(false);
@@ -35,7 +42,11 @@ function SandboxBody({ size }: { size: 2 | 3 | 4 }) {
     import('./CubeScene').then(({ CubeScene }) => {
       if (disposed || !host.current) return;
       created = new CubeScene(host.current, prefsRef.current.finish, size, size === 2 ? 1.15 : 1);
-      created.setPalette(SANDBOX_PALETTE);
+      if (start) {
+        created.setPalette(start.palette);
+        created.setView(start.view);
+        created.setMask(start.mask ?? null);
+      } else created.setPalette(SANDBOX_PALETTE);
       scene.current = created; setReady(true); draw();
     }).catch(() => { if (!disposed) setError(true); });
     return () => { disposed = true; cancelAnimationFrame(raf.current); created?.dispose(); scene.current = null; };
@@ -85,7 +96,7 @@ function SandboxBody({ size }: { size: 2 | 3 | 4 }) {
       <div className="sandbox-footer">
         <div className="sandbox-actions">
           <button type="button" className="btn" aria-label="撤销最后一转" disabled={!ready || !m.canUndo} onClick={() => { if (m.undo()) run(); }}>撤销</button>
-          <button type="button" className="btn" aria-label="复原魔方" onClick={() => { cancelAnimationFrame(raf.current); raf.current = 0; m.reset(); draw(); refresh(n => n + 1); }}>复原</button>
+          <button type="button" className="btn" aria-label={start ? '回到试转起点' : '复原魔方'} onClick={() => { cancelAnimationFrame(raf.current); raf.current = 0; m.reset(); draw(); refresh(n => n + 1); }}>{start ? '回到起点' : '复原'}</button>
         </div>
         <p className="sandbox-queue muted small" aria-live="polite">待转 {m.pending} / 16</p>
       </div>

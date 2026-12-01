@@ -39,6 +39,7 @@ export interface SessionQuestion {
 
 export interface PracticeSession extends Timer {
   poolIds: string[];
+  chain?: { secondId: string; splitMs: number | null };
   /** 详情开练时保留这一条公式与它的精确起手。 */
   singleCase?: true;
   question: SessionQuestion;
@@ -115,8 +116,19 @@ export function parseSession(
   if (!isNum(o.count) || o.count < 0 || !Number.isInteger(o.count)) return null;
   if (!isNum(o.elapsedMs) || o.elapsedMs < 0) return null;
   if (o.runningSince !== null && !isNum(o.runningSince)) return null;
+  let chain: PracticeSession['chain'];
+  if (o.chain !== undefined) {
+    if (!o.chain || typeof o.chain !== 'object') return null;
+    const { secondId, splitMs } = o.chain as Record<string, unknown>;
+    if (!isStr(secondId) || !validId(secondId) || (splitMs !== null && (!isNum(splitMs) || splitMs < 0))) return null;
+    if ((o.phase === 'ready' && splitMs !== null) || (o.phase === 'done' && splitMs === null)) return null;
+    const elapsedAtSave = o.elapsedMs + (o.phase === 'running' && isNum(o.runningSince) ? Math.max(0, o.savedAt - o.runningSince) : 0);
+    if (splitMs !== null && splitMs > elapsedAtSave) return null;
+    chain = { secondId, splitMs };
+  }
   const session: PracticeSession = {
     poolIds,
+    ...(chain ? { chain } : {}),
     ...(o.singleCase === true && poolIds.length === 1 && poolIds[0] === q.id ? { singleCase: true } : {}),
     question: { id: q.id, alg: q.alg, scramble: q.scramble,
       ...(q.prepared && typeof q.prepared === 'object' &&

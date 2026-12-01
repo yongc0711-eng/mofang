@@ -1,7 +1,8 @@
 import { useContentReveal } from '../lib/useContentReveal';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { CaseCard } from '../components/CaseCard';
-import { SETS } from '../data';
+import { PRACTICE_SETS, SIZE_NAME, sizeOfSet } from '../lib/practiceCatalog';
+import { FourFormulaLink } from './FourByFourPage';
 import { matchesMyCase, type MyCaseList } from '../lib/myCaseFilters';
 import { useUserData } from '../store/userStore';
 
@@ -10,16 +11,16 @@ export function MyCasesPage({ list }: { list: MyCaseList }) {
   const { state } = useLocation();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
-  const size = params.get('size') === '2' ? 2 : 3;
+  const size = params.get('size') === '2' ? 2 : params.get('size') === '4' ? 4 : 3;
   const resultMotion = useContentReveal<HTMLDivElement>(size);
   const { filter, label } = list;
   const isFavorites = filter === 'favorite';
-  const visible = SETS.filter(set => (set.method === '2x2') === (size === 2)).map(set => ({
+  const visible = PRACTICE_SETS.filter(set => sizeOfSet(set.id) === size).map(set => ({
     set,
     cases: set.cases.filter(c => matchesMyCase(c, user, filter)),
   })).filter(group => group.cases.length > 0);
   const practiceTo = isFavorites ? `/practice?favorites=${size}` : `/practice?status=${filter}&size=${size}`;
-  const sizeLabel = size === 2 ? '二阶' : '三阶';
+  const sizeLabel = SIZE_NAME[size];
   const backToMe = () => {
     if (state?.fromMe) navigate(-1);
     else navigate('/me', { replace: true });
@@ -31,10 +32,10 @@ export function MyCasesPage({ list }: { list: MyCaseList }) {
       <h1 className="page-title">{isFavorites ? '我的收藏' : label}</h1>
       <div className="my-cases-toolbar">
         <div className="segmented my-cases-size" role="group" aria-label={isFavorites ? '收藏阶数' : '魔方阶数'}>
-          <span className="seg-thumb seg-thumb-2" aria-hidden="true" style={{ transform: `translateX(${size === 2 ? 0 : 100}%)` }} />
-          {([2, 3] as const).map(n => <button key={n} type="button" className={size === n ? 'seg-on' : ''}
+          <span className="seg-thumb" aria-hidden="true" style={{ transform: `translateX(${(size - 2) * 100}%)` }} />
+          {([2, 3, 4] as const).map(n => <button key={n} type="button" className={size === n ? 'seg-on' : ''}
             aria-pressed={size === n} onClick={() => setParams({ size: String(n) }, { replace: true, state })}>
-            {n === 2 ? '二阶' : '三阶'}
+            {SIZE_NAME[n]}
           </button>)}
         </div>
         {visible.length > 0 && <Link className="chip" to={practiceTo}>练习{label}</Link>}
@@ -51,7 +52,8 @@ export function MyCasesPage({ list }: { list: MyCaseList }) {
                 </>
               )}
             </div>
-            <div className="case-grid">{cases.map(c => <CaseCard key={c.id} c={c} />)}</div>
+            <div className="case-grid">{cases.map(c => c.set === '4x4'
+              ? <FourFormulaLink key={c.id} formula={c.formula} returnToList /> : <CaseCard key={c.id} c={c} />)}</div>
           </section>
         )) : <p className="empty" role="status">{isFavorites
           ? `还没有${sizeLabel}收藏。去公式详情点「收藏」即可加入。`
