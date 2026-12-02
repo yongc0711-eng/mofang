@@ -1,4 +1,7 @@
 import { expect, it } from 'vitest';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { FormulaColors } from '../components/FormulaColors';
 import home from './HomePage.tsx?raw';
 import formula from '../components/FormulaColors.tsx?raw';
 const fsName: string='node:fs';
@@ -20,9 +23,14 @@ it('entry keeps the full dialog accessibility contract and explicit focus-before
   expect(formula).toContain('{!iconOnly && <span>配色</span>}');
 });
 it('the decorative inline icon cannot add another focus stop or accessible name',()=>{
-  expect(formula).toContain('stroke="currentColor"');
-  expect(formula).toContain('aria-hidden="true" focusable="false"');
-  expect(formula).toContain("className={`home-color-action color-dialog-entry${iconOnly ? ' icon-only' : ''}`}");
+  const html = renderToStaticMarkup(createElement(FormulaColors, { iconOnly: true }));
+  expect(html).toContain('class="home-color-action color-dialog-entry icon-only"');
+  const icons = html.match(/<svg\b[^>]*>/g) ?? [];
+  expect(icons).toHaveLength(1);
+  expect(icons[0]).toContain('viewBox="0 0 24 24"');
+  expect(icons[0]).toContain('stroke="currentColor"');
+  expect(icons[0]).toContain('aria-hidden="true"');
+  expect(icons[0]).toContain('focusable="false"');
 });
 it('round trailing action reserves 44px, uses the search surface and border, and adds no inline color',()=>{
   const action=css.match(/^\.home-color-action\.icon-only \{([^}]*)\}/m)![1];

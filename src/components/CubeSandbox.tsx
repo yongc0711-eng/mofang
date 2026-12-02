@@ -1,3 +1,4 @@
+import { AppIcon } from './AppIcon';
 import { useContentReveal } from '../lib/useContentReveal';
 import { SANDBOX_PALETTE, type Palette } from '../lib/colorScheme';
 import { useEffect, useRef, useState } from 'react';
@@ -83,7 +84,7 @@ function SandboxBody({ size, start }: { size: 2 | 3 | 4; start?: SandboxStart })
             {(['', "'", '2'] as Suffix[]).map(s => <button type="button" className="btn" key={s} aria-label={s ? `后缀 ${s}` : '无后缀'} aria-pressed={m.suffix === s} onClick={() => { m.suffix = s; refresh(n => n + 1); }}>{s || '无'}</button>)}
           </div>
         </div>
-        {size !== 2 && <button type="button" className="btn sandbox-more" aria-label="切换更多转法" aria-pressed={more} onClick={() => setMore(!more)}>{more ? '基础转法' : '更多转法'}<svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true"><path d="m6 4 4 4-4 4" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg></button>}
+        {size !== 2 && <button type="button" className="btn sandbox-more" aria-label="切换更多转法" aria-pressed={more} onClick={() => setMore(!more)}>{more ? '基础转法' : '更多转法'}<AppIcon name="chevron-right" size={14} /></button>}
       </div>
       <div ref={keyMotion} className="sandbox-keys">
         {(size === 2 ? TWO_KEYS : more ? (size === 4 ? FOUR_KEYS : MORE_KEYS) : MAIN_KEYS).map(key => (
@@ -95,8 +96,8 @@ function SandboxBody({ size, start }: { size: 2 | 3 | 4; start?: SandboxStart })
       </div>
       <div className="sandbox-footer">
         <div className="sandbox-actions">
-          <button type="button" className="btn" aria-label="撤销最后一转" disabled={!ready || !m.canUndo} onClick={() => { if (m.undo()) run(); }}>撤销</button>
-          <button type="button" className="btn" aria-label={start ? '回到试转起点' : '复原魔方'} onClick={() => { cancelAnimationFrame(raf.current); raf.current = 0; m.reset(); draw(); refresh(n => n + 1); }}>{start ? '回到起点' : '复原'}</button>
+          <button type="button" className="btn" aria-label="撤销最后一转" disabled={!ready || !m.canUndo} onClick={() => { if (m.undo()) run(); }}><AppIcon name="undo" size={15} />撤销</button>
+          <button type="button" className="btn" aria-label={start ? '回到试转起点' : '复原魔方'} onClick={() => { cancelAnimationFrame(raf.current); raf.current = 0; m.reset(); draw(); refresh(n => n + 1); }}><AppIcon name="reset" size={15} />{start ? '回到起点' : '复原'}</button>
         </div>
         <p className="sandbox-queue muted small" aria-live="polite">待转 {m.pending} / 16</p>
       </div>

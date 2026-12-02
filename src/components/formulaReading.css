@@ -1,0 +1,117 @@
+.reading-focus,
+.reading-copy {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 32px;
+  border: 0;
+  border-radius: var(--radius-control);
+  font-family: var(--font-sans);
+  font-size: .78rem;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.reading-focus {
+  margin-inline-start: 12px;
+  padding: 0 9px;
+  vertical-align: middle;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.formula-sheet .case-alg-heading { margin-bottom: 10px; }
+.formula-sheet .alg-list { gap: 8px; }
+.formula-reading {
+  padding: 6px 12px 10px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+}
+.formula-reading[data-active] {
+  border-color: color-mix(in srgb, var(--accent) 40%, var(--border));
+  background: color-mix(in srgb, var(--accent-soft) 55%, var(--surface));
+}
+.reading-tools {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0 8px;
+}
+.reading-meta {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  color: var(--muted);
+  font-size: .75rem;
+  font-variant-numeric: tabular-nums;
+}
+.reading-meta strong { font-size: inherit; font-weight: 650; }
+.formula-reading[data-active] .reading-meta strong { color: var(--accent); }
+.reading-copy {
+  padding: 0 7px;
+  margin-inline-end: -4px;
+  color: var(--muted);
+  background: transparent;
+}
+.reading-copy:focus-visible, .reading-focus:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+@media (hover: hover) {
+  .reading-copy:hover, .reading-focus:hover { background: var(--surface-3); color: var(--text); }
+}
+.reading-manual {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 5px;
+  margin-block: 6px;
+  color: var(--text);
+  font-size: .8rem;
+}
+.reading-manual textarea {
+  width: 100%;
+  min-height: 3.5em;
+  padding: 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--text);
+  font: .875rem/1.5 var(--font-alg);
+  resize: vertical;
+}
+.formula-reading > .alg, .formula-reading .alg-play .alg {
+  display: block;
+  font-size: 1.08rem;
+  line-height: 1.75;
+  word-spacing: .035em;
+  letter-spacing: 0;
+}
+.formula-reading .alg-play { min-height: 32px; }
+.formula-reading .alg-actions {
+  flex-wrap: wrap;
+  margin: 6px 0 -4px;
+  padding-top: 3px;
+  border-top: 1px solid var(--border);
+}
+.formula-reading .alg-actions button { min-height: 32px; }
+.formula-reading .alg-phrase, .reading-large .alg-phrase {
+  background: var(--alg-group-bg);
+  box-shadow: inset 0 -1px var(--border-strong);
+}
+.reading-large { display: grid; gap: 16px; min-width: 0; }
+.reading-large > .alg {
+  display: block;
+  font-size: clamp(1.45rem, 6vw, 2.6rem);
+  line-height: 1.8;
+  padding: clamp(10px, 3vw, 24px);
+  background: var(--surface-2);
+  border-radius: var(--radius-control);
+  word-spacing: .02em;
+}
+.player-dialog:has(.reading-large) { width: min(800px, calc(100% - 16px)); }
+.player-dialog:has(.reading-large) .category-dialog-head h2 { overflow-wrap: anywhere; }
+.player-dialog:has(.reading-large) .category-dialog-head button { flex-shrink: 0; }

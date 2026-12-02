@@ -1,3 +1,4 @@
+import { AppIcon } from './AppIcon';
 import { Alg } from 'cubing/alg';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ExperimentalLeafIndex, ExperimentalMillisecondTimestamp, TwistyPlayer } from 'cubing/twisty';
@@ -232,8 +233,8 @@ function ModelBody({ puzzle, alg, trialAlg, setupAlg }: ModelProps) {
       </div>
       {!canSlice && <p className="muted small" role="status">角块挡住切线，请先转动上层或下层。</p>}
       <div className="sandbox-footer"><div className="sandbox-actions">
-        <button type="button" className="btn" disabled={!history.length} onClick={() => setHistory(h => h.slice(0,-1))}>撤销</button>
-        <button type="button" className="btn" disabled={!history.length} onClick={() => setHistory([])}>{setup ? '回到起手' : '复原'}</button>
+        <button type="button" className="btn" disabled={!history.length} onClick={() => setHistory(h => h.slice(0,-1))}><AppIcon name="undo" size={15} />撤销</button>
+        <button type="button" className="btn" disabled={!history.length} onClick={() => setHistory([])}><AppIcon name="reset" size={15} />{setup ? '回到起手' : '复原'}</button>
       </div></div>
     </div>
   </section>;

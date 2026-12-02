@@ -1,3 +1,4 @@
+import { AppIcon } from '../components/AppIcon';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ALL_PRACTICE_CASES, sizeOfSet } from '../lib/practiceCatalog';
@@ -84,7 +85,7 @@ export function MePage() {
         <div className="stats">
           {stats.map(({ label, path, size, count }) => (
             <Link key={path} to={`/me/${path}?size=${size}`} state={{ fromMe: true }}>
-              <strong>{count}</strong><span className="small">{label} <span aria-hidden="true">›</span></span>
+              <strong>{count}</strong><span className="small">{label} <AppIcon name="chevron-right" size={13} /></span>
             </Link>
           ))}
         </div>

@@ -1,5 +1,7 @@
 # 任务
 
+- [公式库界面与阅读改版](tasks/library-interface-refresh.md) · 首页图解封面、整组搜索、放大与复制公式、统一常用操作图标。
+
 ## 当前状态（2026-11-12）
 
 - **分工：** Lead = Gemini 4 / Antigravity；Executor = Codex（额度用尽期间由 Gemini 4 Hydrogen 代班）；Auditor / Release = 独立复核者；Router = 用户。Claude 账号不可用，旧分工不再适用；细则见 `AGENTS.md`。

@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { AppIcon } from './AppIcon';
 import type { PuzzleFormula } from '../data/puzzleCatalog';
 import { collectionCaseId, type FormulaCollection } from '../data/formulaCollections';
 import { STATUS_LABEL, statusOf, useUserData } from '../store/userStore';
@@ -14,12 +15,12 @@ export function PuzzleFormulaLink({ puzzle, formula }: { puzzle: FormulaCollecti
     <div className="case-card-body">
       <div className="case-card-title">
         <span className="case-name">{formula.name}</span>
-        {user.cases[id]?.favorite && <span className="fav-mark" aria-label="已收藏">★</span>}
+        {user.cases[id]?.favorite && <span className="fav-mark" aria-label="已收藏"><AppIcon name="bookmark" size={14} /></span>}
         {status !== 'none' && <span className={`case-state case-state-${status}`}>{STATUS_LABEL[status]}</span>}
         <span className="puzzle-card-meta">{puzzle.name} · {formula.stage}</span>
       </div>
       <AlgText text={formula.alg} puzzleNotation={puzzle.id !== 'ortega'} className="alg alg-small" />
     </div>
-    <span className="case-card-arrow" aria-hidden="true">›</span>
+    <AppIcon name="chevron-right" size={16} className="case-card-arrow" />
   </Link>;
 }

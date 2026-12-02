@@ -1,3 +1,4 @@
+import { AppIcon } from '../components/AppIcon';
 import { useContentReveal } from '../lib/useContentReveal';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
@@ -48,7 +49,7 @@ export function SetPage() {
     <div className="page set-page" data-method={set.method}>
       <header className="set-head">
         <div className="set-topline">
-          <Link to="/" className="set-back">‹ 公式库</Link>
+          <Link className="set-back" to="/" aria-label="‹ 公式库"><AppIcon name="chevron-left" size={15} />公式库</Link>
           <span className="set-method">{METHODS.find((m) => m.id === set.method)?.name}</span>
         </div>
         <h1 className="page-title">

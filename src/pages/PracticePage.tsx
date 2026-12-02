@@ -4,6 +4,7 @@ import { bottomPalette, type Palette } from '../lib/colorScheme';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { AlgText } from '../components/AlgText';
+import { AppIcon } from '../components/AppIcon';
 import { CaseDiagram } from '../components/CaseDiagram';
 import { practiceViewFor, viewForPrimary } from '../components/CaseCard';
 import { caseState } from '../lib/cases';
@@ -657,7 +658,7 @@ function Session({
 
   if (!question) return (
     <div className="practice">
-      <button className="back" onClick={finish}>‹ 结束</button>
+      <button type="button" className="back" onClick={finish} aria-label="‹ 结束"><AppIcon name="chevron-left" size={15} />结束</button>
       <p role={preparationError ? 'alert' : 'status'}>{preparationError ? '准备失败：' + preparationError : '正在准备训练打乱…'}</p>
       {preparationError && <button className="btn" onClick={() => setAttempt((n) => n + 1)}>重试</button>}
     </div>
@@ -688,8 +689,8 @@ function Session({
   return (
     <div className="practice" data-phase={phase} data-size={sizeOfSet(c.set)}>
       <div className="practice-bar">
-        <button className="back" onClick={finish}>
-          ‹ 结束
+        <button type="button" className="back" onClick={finish} aria-label="‹ 结束">
+          <AppIcon name="chevron-left" size={15} />结束
         </button>
         <span className="muted small">{second ? `ZB 连练 · ${secondStage ? '顶层' : 'ZBLS'}` : SIZE_NAME[sizeOfSet(c.set)]} · 本次 {count} 题</span>
       </div>

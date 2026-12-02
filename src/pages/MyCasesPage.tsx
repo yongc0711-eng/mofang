@@ -1,3 +1,4 @@
+import { AppIcon } from '../components/AppIcon';
 import { useContentReveal } from '../lib/useContentReveal';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { CaseCard } from '../components/CaseCard';
@@ -35,7 +36,7 @@ export function MyCasesPage({ list }: { list: MyCaseList }) {
 
   return (
     <div className="page">
-      <button type="button" className="back" onClick={backToMe}>‹ 我的</button>
+      <button type="button" className="back" aria-label="‹ 我的" onClick={backToMe}><AppIcon name="chevron-left" size={15} />我的</button>
       <h1 className="page-title">{isFavorites ? '我的收藏' : label}</h1>
       <div className="my-cases-toolbar">
         <div className="segmented my-cases-size" role="group" aria-label={isFavorites ? '收藏阶数' : '魔方阶数'}>

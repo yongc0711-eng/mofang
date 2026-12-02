@@ -1,6 +1,8 @@
+import { AppIcon } from '../components/AppIcon';
 import { useMemo, useState } from 'react';
 import { Link, useParams, useLocation, useNavigate } from 'react-router-dom';
 import { AlgText } from '../components/AlgText';
+import { FormulaFocus, FormulaReading } from '../components/FormulaReading';
 import { CubePlayer } from '../components/CubePlayer';
 import { useDevicePrefs } from '../store/devicePrefs';
 import { formatTime, setStatus, STATUS_LABEL, statusOf, timeStats, toggleFavorite, useUserData } from '../store/userStore';
@@ -28,7 +30,7 @@ export function FourFormulaLink({ formula, returnToList = false }: { formula: Fo
     <span className="four-link-body"><strong>{formula.name}</strong>
       <small className="muted">四阶 · {formula.stage}{status !== 'none' && ` · ${STATUS_LABEL[status]}`}{user.cases[formula.id]?.favorite && ' · 已收藏'}</small>
       <AlgText text={formula.alg} className="alg alg-small" /></span>
-    <span aria-hidden="true">›</span>
+    <AppIcon className="case-card-arrow" name="chevron-right" size={16} />
   </Link>;
 }
 
@@ -45,13 +47,14 @@ function Demonstration({ formula }: { formula: FourFormula }) {
   const frames = useMemo(() => fourFrames(formula.alg), [formula]);
   const turns = formula.alg.split(' ');
   return <>
+    <FormulaFocus title={formula.name} raw={formula.alg} />
     <div className="four-heading">
       <div>
         <h1 className="page-title">{formula.name}</h1>
         <p className="muted small">{formula.cue}</p>
       </div>
-      <button type="button" className={`fav-btn ${favorite ? 'fav-on' : ''}`} aria-pressed={favorite}
-        onClick={() => toggleFavorite(formula.id)}>{favorite ? '★ 已收藏' : '☆ 收藏'}</button>
+      <button type="button" className={`fav-btn ${favorite ? 'fav-on' : ''}`} aria-pressed={favorite} aria-label={favorite ? '★ 已收藏' : '☆ 收藏'}
+        onClick={() => toggleFavorite(formula.id)}><AppIcon name="bookmark" size={15} />{favorite ? '已收藏' : '收藏'}</button>
     </div>
     <div className="segmented status-seg four-status" role="group" aria-label="学习状态">
       <span className="seg-thumb" aria-hidden="true" style={{ transform: `translateX(${(['none', 'learning', 'mastered'] as const).indexOf(learned) * 100}%)` }} />
@@ -59,12 +62,14 @@ function Demonstration({ formula }: { formula: FourFormula }) {
         aria-pressed={learned === s} onClick={() => setStatus(formula.id, s)}>{STATUS_LABEL[s]}</button>)}
     </div>
     <CubePlayer size={4} alg={formula.alg} autoPlay={false} finish={prefs.finish} onStep={setStep} />
-    <section className="detail-card">
+    <section className="detail-card formula-sheet">
       <div className="case-alg-heading">
         <h2>公式</h2>
         <Link className="chip practice-this" to={`/practice?case=${formula.id}`} state={{ fromFormula: `/set/4x4/${formula.id}` }}>练这题</Link>
       </div>
-      <p className="four-alg"><AlgText text={formula.alg} /></p>
+      <FormulaReading raw={formula.alg} label={formula.stage} steps={turns.length}>
+        <AlgText text={formula.alg} />
+      </FormulaReading>
       {stats && <p className="muted small four-stats">最近 {stats.count} 次 · 上次 {formatTime(stats.last)} 秒 · 平均 {formatTime(stats.avg)} 秒 · 最快 {formatTime(stats.best)} 秒</p>}
     </section>
     <section className="detail-card">
@@ -96,12 +101,12 @@ export function FourByFourPage() {
   const navigate = useNavigate();
   const formula = FOUR_FORMULAS.find(item => item.id === formulaId);
   return <div className="page four-page">
-    {state?.returnToList ? <button className="back" type="button" onClick={() => navigate(-1)}>‹ 返回</button>
-      : <Link className="set-back" to={formulaId ? '/set/4x4' : '/'}>{formulaId ? '‹ 四阶降阶法' : '‹ 公式库'}</Link>}
+    {state?.returnToList ? <button type="button" className="back" aria-label="‹ 返回" onClick={() => navigate(-1)}><AppIcon name="chevron-left" size={15} />返回</button>
+      : <Link className="set-back" to={formulaId ? '/set/4x4' : '/'} aria-label={formulaId ? '‹ 四阶降阶法' : '‹ 公式库'}><AppIcon name="chevron-left" size={15} />{formulaId ? '四阶降阶法' : '公式库'}</Link>}
     {formula ? <Demonstration key={formula.id} formula={formula} /> : formulaId ? <p>找不到这个四阶公式。</p> : <>
       <h1 className="page-title">四阶降阶法</h1>
       <p className="muted">先拼好六面中心，再配齐十二组棱。随后按三阶还原，遇到顶层特殊情况时使用对应公式。</p>
-      <a className="link-btn puzzle-source" href="https://jperm.net/4x4" target="_blank" rel="noreferrer">四阶降阶法教程 ↗</a>
+      <a className="link-btn puzzle-source" href="https://jperm.net/4x4" target="_blank" rel="noreferrer">四阶降阶法教程 <AppIcon name="external-link" size={13} /></a>
       <p className="set-advanced"><Link className="chip" to="/practice?set=4x4">练习四阶降阶法</Link></p>
       <div className="case-grid">{FOUR_FORMULAS.map(item => <FourFormulaLink key={item.id} formula={item} />)}</div>
     </>}

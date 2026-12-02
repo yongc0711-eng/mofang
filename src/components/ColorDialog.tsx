@@ -1,3 +1,4 @@
+import { AppIcon } from './AppIcon';
 import { useContentReveal } from '../lib/useContentReveal';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { useDialogClose } from '../lib/useDialogClose';
@@ -45,9 +46,7 @@ export function ColorDialog({ open, title, onClose, children, methods = DEFAULT_
       <header className="color-dialog-head">
         <h2 id={`${id}-title`}>{title}</h2>
         <button type="button" className="color-dialog-close" aria-label="关闭配色" onClick={requestClose}>
-          <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false">
-            <path d="M5 5l10 10M15 5L5 15" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-          </svg>
+          <AppIcon name="close" size={18} />
         </button>
       </header>
       <div className="color-dialog-tabs" role="tablist" aria-label="配色方法">

@@ -1,3 +1,4 @@
+import { AppIcon } from './AppIcon';
 import { useEffect, useMemo, useState } from 'react';
 import {
   clockCornerNames, clockCorners, clockIsSolved, clockPreparedFrame, clockTimeline, flipClock, solvedClock,
@@ -70,8 +71,8 @@ function FreeClock({ trialAlg }: { trialAlg?: string }) {
       <div className="sandbox-footer">
         <div className="sandbox-actions">
           <button type="button" className="btn" disabled={history.length === 1}
-            onClick={() => setHistory(old => old.length > 1 ? old.slice(0, -1) : old)}>撤销</button>
-          <button type="button" className="btn" onClick={() => setHistory([solvedClock()])}>复原</button>
+            onClick={() => setHistory(old => old.length > 1 ? old.slice(0, -1) : old)}><AppIcon name="undo" size={15} />撤销</button>
+          <button type="button" className="btn" onClick={() => setHistory([solvedClock()])}><AppIcon name="reset" size={15} />复原</button>
           {trialAlg && <button type="button" className="btn" onClick={() => setHistory([start])}>回到起手</button>}
         </div>
       </div>

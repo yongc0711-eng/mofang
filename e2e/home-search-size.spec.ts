@@ -1,5 +1,29 @@
 import { expect, test } from '@playwright/test';
 
+test('按名称直达公式组，返回搜索并继续按阶数筛选', async ({ page }) => {
+  await page.goto('/');
+  const input = page.getByRole('searchbox', { name: '搜索公式' });
+  await input.fill('oll');
+  const shortcut = page.locator('.group-shortcut');
+  await expect(shortcut).toHaveAccessibleName('进入OLL公式组，共57条');
+  await shortcut.click();
+  await expect(page).toHaveURL(/#\/set\/oll$/);
+  await page.goBack();
+  await expect(input).toHaveValue('oll');
+  await input.fill('Square One');
+  await expect(shortcut).toHaveAttribute('href', '#/set/puzzle/square1');
+  await input.fill('Rubik Clock');
+  await expect(shortcut).toHaveAttribute('href', '#/set/puzzle/clock');
+  await input.fill('SQ-1');
+  await expect(shortcut).toHaveAttribute('href', '#/set/puzzle/square1');
+  await page.getByRole('group', { name: '搜索阶数' }).getByRole('button', { name: '二阶' }).click();
+  await expect(shortcut).toHaveCount(0);
+  await input.fill('');
+  await input.fill('OLL 27');
+  await expect(shortcut).toHaveCount(0);
+  await expect(page.locator('.home-results a[href="#/case/oll-27"]')).toBeVisible();
+});
+
 test('首页搜索按阶数筛选、更新数量并在清空后恢复全部', async ({ page }) => {
   await page.emulateMedia({ colorScheme: page.viewportSize()!.width === 320 ? 'dark' : 'light' });
   await page.goto('/');

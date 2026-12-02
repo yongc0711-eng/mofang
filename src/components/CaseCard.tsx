@@ -1,4 +1,5 @@
 import { browsePalette } from '../lib/colorScheme';
+import { AppIcon } from './AppIcon';
 import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { getSet } from '../data';
@@ -9,6 +10,7 @@ import { useDevicePrefs } from '../store/devicePrefs';
 import { primaryAlgOf, STATUS_LABEL, statusOf, useUserData } from '../store/userStore';
 import { type AlgCase } from '../types';
 import { AlgText } from './AlgText';
+import { displayAlg } from '../lib/algDisplay';
 import { CaseDiagram } from './CaseDiagram';
 import { CaseDiagram2 } from './CaseDiagram2';
 
@@ -52,12 +54,12 @@ export function CaseCard({ c }: { c: AlgCase }) {
         <div className="case-card-title">
           <span className="case-name">{c.name}</span>
           {c.isBadCase && <span className="tag">BAD CASE</span>}
-          {favorite && <span className="fav-mark" aria-label="已收藏">★</span>}
+          {favorite && <span className="fav-mark" aria-label="已收藏"><AppIcon name="bookmark" size={14} /></span>}
           {status !== 'none' && <span className={`case-state case-state-${status}`}>{STATUS_LABEL[status]}</span>}
         </div>
-        <AlgText text={primary} className="alg alg-small" />
+        <AlgText text={displayAlg(c.id, primary)} className="alg alg-small" />
       </div>
-      <span className="case-card-arrow" aria-hidden="true">›</span>
+      <AppIcon name="chevron-right" size={16} className="case-card-arrow" />
     </Link>
   );
 }

@@ -1,5 +1,6 @@
 import { type CSSProperties, type PointerEvent, type ReactNode, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { AppIcon } from './AppIcon';
 import { getUi, setUi } from '../lib/uiState';
 import type { FormulaCollection } from '../data/formulaCollections';
 import type { MethodId, SetId } from '../types';
@@ -44,7 +45,7 @@ const atStackPosition = (transform: string, depth: number) => {
 };
 
 function Chevron({ up = false }: { up?: boolean }) {
-  return <svg className="home-deck-toggle-icon" width="14" height="14" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d={up ? 'm4 10 4-4 4 4' : 'm4 6 4 4 4-4'} fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>;
+  return <AppIcon name={up ? 'chevron-up' : 'chevron-down'} size={14} className="home-deck-toggle-icon" />;
 }
 
 /** 首页专用卡堆。只保存内存中的位置；实际入口仍是原来的 router Link。 */
@@ -402,7 +403,10 @@ export function HomeMethodDeck({ method, name, items }: { method: DeckMethod; na
             </div>
             {item.diagram}
           </Link> : <div className="home-deck-cover-body">
-            <span className="home-deck-eyebrow">{SIZE_BADGE[method]}</span>
+            <div className="home-cover-plate">
+              <span className="home-deck-eyebrow">{SIZE_BADGE[method]}</span>
+              <div className="home-cover-specimen" aria-hidden="true">{items[0]?.diagram}</div>
+            </div>
             <div className="home-deck-cover-title"><h3>{name}</h3><span>{items.length} 组 · {items.reduce((sum, entry) => sum + entry.total, 0)} 个情形</span></div>
             <p>{items.map(entry => entry.name).join(' · ')}</p>
           </div>}

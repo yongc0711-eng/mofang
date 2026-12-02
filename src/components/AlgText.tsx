@@ -28,7 +28,8 @@ const TOKEN_PARTS = /^([（(]*)(\d*)([RLUDFBMESrludfbxyz])(w?)(\d*['’‘`´]?)
 
 /** Split a single turn token into semantic spans without changing its textContent. */
 export function formatAlgToken(token: string): ReactNode {
-  const compound = /^([A-Z]{2,})([0-9+'-]*)$/.exec(token);
+  const compound = /^([A-Z]{2,})([0-9+'-]*)$/.exec(token)
+    ?? /^([A-Za-z]+|[\\/])(\([0-6][+-],[0-6][+-]\))$/.exec(token);
   if (compound) return <><span className="alg-base">{compound[1]}</span>
     {compound[2] && <span className="alg-mod">{compound[2]}</span>}</>;
   const match = TOKEN_PARTS.exec(token);
@@ -55,7 +56,7 @@ export function AlgText({ text, className = 'alg', puzzleNotation = false }: {
   text: string; className?: string; puzzleNotation?: boolean;
 }) {
   // Keep Square-1 tuples, Megaminx face names and Clock dial turns together.
-  const parts = puzzleNotation ? text.match(/\([^()]*,[^()]*\)|\s+|[^\s()/]+|[()/]/g) ?? [] : displayParts(text);
+  const parts = puzzleNotation ? text.match(/(?:[a-zA-Z]+|[\\/])?\([^()]*,[^()]*\)|\s+|[^\s()/]+|[()/]/g) ?? [] : displayParts(text);
   return <code className={className}>{parts.map((part, i) => typeof part === 'string'
     ? renderTurn(part, i)
     : <span key={i} className="alg-phrase">{part.map(renderTurn)}</span>)}</code>;

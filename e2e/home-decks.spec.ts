@@ -47,7 +47,7 @@ async function pauseKeyboardFlip(page: Page, method: Locator, time: number) {
   await expect(method).toHaveAttribute('data-motion', 'flip');
 }
 
-test('五个卡堆：浅深色纯文字封面、卡内展开、全部二十四个入口与搜索行配色', async ({ page }) => {
+test('五个卡堆：浅深色起手图封面、卡内展开、全部二十四个入口与搜索行配色', async ({ page }) => {
   const width = page.viewportSize()!.width;
   for (const colorScheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme });await page.goto('/');
@@ -72,7 +72,12 @@ test('五个卡堆：浅深色纯文字封面、卡内展开、全部二十四�
     await expect(front(deck(page, 'big-cubes'))).toContainText('四阶 · 五阶 · 六阶 · 七阶');
     await expect(deck(page, 'side-events').locator('.home-deck-eyebrow')).toHaveText('WCA');
     await expect(page.locator('.home-method-deck')).toHaveCount(5);
-    await expect(page.locator('.home-deck-cover .diagram')).toHaveCount(0);
+    await expect(page.locator('.home-deck-cover .diagram')).toHaveCount(5);
+    for (const cover of await page.locator('.home-cover-specimen').all()) {
+      await cover.scrollIntoViewIfNeeded();
+      await expect(cover.locator('svg').first()).toBeVisible();
+    }
+    await page.evaluate(() => window.scrollTo(0, 0));
     await expect(page.locator('.set-card')).toHaveCount(24);
     await expect(page.locator('.set-card .diagram')).toHaveCount(24);
     const nav = (await page.locator('.nav').boundingBox())!;
@@ -82,6 +87,7 @@ test('五个卡堆：浅深色纯文字封面、卡内展开、全部二十四�
       expect(card.height).toBe(width === 320 ? 186 : 224);expect(card.height).toBeGreaterThan(card.width);
       expect(card.y + card.height).toBeLessThanOrEqual(nav.y);
       const button = (await expand(method).boundingBox())!;
+      expect(await front(method).locator('.home-deck-footer').evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
       expect(button.width).toBeGreaterThanOrEqual(32);expect(button.height).toBeGreaterThanOrEqual(32);
       expect(button.x).toBeGreaterThanOrEqual(card.x);expect(button.x + button.width).toBeLessThanOrEqual(card.x + card.width);
       expect(button.y + button.height).toBeLessThanOrEqual(card.y + card.height);
@@ -152,10 +158,10 @@ test('首页搜索、真实进度和方法配色继续工作，宽屏无溢出',
   await query.fill('不存在的情形xyz123');await expect(page.locator('.home-results')).toContainText('没有匹配的公式');
   await query.fill('');await expect(page.locator('.home-results')).toHaveCount(0);await noOverflow(page);
   await page.setViewportSize({ width: 1280, height: 900 });
-  await expect.poll(() => page.locator('.home-decks').evaluate(el => getComputedStyle(el).gridTemplateColumns.split(' ').length)).toBe(4);
+  await expect.poll(() => page.locator('.home-decks').evaluate(el => getComputedStyle(el).gridTemplateColumns.split(' ').length)).toBe(5);
   const expandedCfop = (await cfop.boundingBox())!;
   const collapsedTwo = (await deck(page, '2x2').boundingBox())!;
-  expect(expandedCfop.width).toBeGreaterThan(collapsedTwo.width * 3);
+  expect(expandedCfop.width).toBeGreaterThan(collapsedTwo.width * 4);
   await cfop.locator('.home-deck-close').click();
   await roux.locator('.home-deck-close').click();
   const [two, cfopBox, rouxBox, highOrder, sideEvents] = await page.locator('.home-method-deck').evaluateAll(elements => elements.map(el => el.getBoundingClientRect().toJSON()));
@@ -165,8 +171,8 @@ test('首页搜索、真实进度和方法配色继续工作，宽屏无溢出',
   expect(two.x + two.width).toBeLessThan(cfopBox.x);
   expect(cfopBox.x + cfopBox.width).toBeLessThan(rouxBox.x);
   expect(rouxBox.x + rouxBox.width).toBeLessThan(highOrder.x);
-  expect(sideEvents.x).toBe(two.x);
-  expect(two.y + two.height).toBeLessThan(sideEvents.y);
+  expect(sideEvents.y).toBe(two.y);
+  expect(highOrder.x + highOrder.width).toBeLessThan(sideEvents.x);
   await noOverflow(page);
 });
 

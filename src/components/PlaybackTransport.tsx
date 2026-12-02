@@ -1,3 +1,4 @@
+import { AppIcon } from './AppIcon';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { formatAlgToken } from './AlgText';
 import type { LoopRange } from './PlayerTools';
@@ -75,23 +76,19 @@ export function PlaybackButtons({ ready, atStart, atEnd, playing, startLabel = '
   return (
     <div className="player-controls">
       <button type="button" className="ctl" disabled={!ready || atStart} onClick={onStart} aria-label={startLabel}>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5v14M19 5l-9 7 9 7z" /></svg>
+        <AppIcon name="first" />
       </button>
       <button type="button" className="ctl" disabled={!ready || atStart} onClick={onPrev} aria-label="上一步">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-8 7 8 7" /></svg>
+        <AppIcon name="chevron-left" />
       </button>
       <button type="button" className="ctl ctl-main" disabled={!ready} onClick={onPlay} aria-label={playing ? '暂停' : '播放'}>
-        {playing ? (
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14" /></svg>
-        ) : (
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z" /></svg>
-        )}
+        <AppIcon name={playing ? 'pause' : 'play'} />
       </button>
       <button type="button" className="ctl" disabled={!ready || atEnd} onClick={onNext} aria-label="下一步">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l8 7-8 7" /></svg>
+        <AppIcon name="chevron-right" />
       </button>
       <button type="button" className="ctl" disabled={!ready || atEnd} onClick={onEnd} aria-label="跳到结尾">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 5v14M5 5l9 7-9 7z" /></svg>
+        <AppIcon name="last" />
       </button>
     </div>
   );

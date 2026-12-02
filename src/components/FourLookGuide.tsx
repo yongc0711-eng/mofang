@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { AppIcon } from './AppIcon';
 import { FOUR_LOOK, fourLookAlg } from '../data/fourLook';
 import { rememberCaseSelection } from '../lib/caseSelection';
 import { setUi, useUiValue } from '../lib/uiState';
@@ -17,7 +18,7 @@ export function FourLookGuide({ set }: { set: 'oll' | 'pll' }) {
       </section>)}
       <div className="set-advanced">
         {set === 'oll' && <Link className="chip" to="/set/pll" onClick={() => setUi('four-look:pll', true)}>下一步 · 两步 PLL</Link>}
-        <a className="link-btn" href="https://jperm.net/3x3/cfop/ll" target="_blank" rel="noreferrer">J Perm 四步顶层教程 ↗</a>
+        <a className="link-btn" href="https://jperm.net/3x3/cfop/ll" target="_blank" rel="noreferrer">J Perm 四步顶层教程 <AppIcon name="external-link" size={13} /></a>
       </div>
     </>}
   </details>;

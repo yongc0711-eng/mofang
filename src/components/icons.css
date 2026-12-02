@@ -1,0 +1,18 @@
+.app-icon { display: inline-block; flex: none; vertical-align: middle; }
+.nav .app-icon { stroke-width: 2; }
+.nav-item.active .app-icon { stroke-width: 2.25; }
+@media (max-width: 799px) {
+  .nav-item .app-icon { width: 22px; height: 22px; }
+}
+.sandbox-actions .btn:has(.app-icon) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+.category-check .app-icon { display: block; }
+.fav-btn:has(.app-icon) { display: inline-flex; align-items: center; gap: 4px; }
+.fav-btn.fav-on { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
+.case-card .fav-mark { color: var(--accent); }
+.fav-btn[aria-pressed="true"] .app-icon, .fav-mark .app-icon { fill: currentColor; }
+.set-back:has(.app-icon), .link-btn:has(.app-icon) { gap: 4px; }

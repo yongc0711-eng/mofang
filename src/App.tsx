@@ -1,10 +1,11 @@
-import { type ReactNode, ViewTransition, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { ViewTransition, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { HashRouter, Navigate, NavLink, Route, Routes, useLocation, useNavigate, useNavigationType, useSearchParams } from 'react-router-dom';
 import { formulaTabTarget, isFormulaPath, shouldPopToFormula, tabLinkState } from './lib/nav';
 import { useScrollRestoration } from './lib/scrollRestoration';
 import { shouldShowUpdateNotice } from './lib/updateNotice';
 import { getUi, setUi } from './lib/uiState';
 import { forceReload, RELOAD_WARNING_MESSAGE, versionChecker, watchVersionChecks } from './lib/version';
+import { AppIcon } from './components/AppIcon';
 import { CasePage } from './pages/CasePage';
 import { HomePage } from './pages/HomePage';
 import { FourByFourPage } from './pages/FourByFourPage';
@@ -17,46 +18,11 @@ import { PuzzlePage } from './pages/PuzzlePage';
 import { PUZZLES } from './data/puzzleCatalog';
 import { SetPage } from './pages/SetPage';
 
-const icon = (path: ReactNode) => (
-  <svg className="nav-icon" viewBox="0 0 24 24" aria-hidden="true">
-    {path}
-  </svg>
-);
-
-const ICONS = {
-  formulas: icon(
-    <>
-      <rect x="4" y="4" width="7" height="7" rx="1.5" />
-      <rect x="13" y="4" width="7" height="7" rx="1.5" />
-      <rect x="4" y="13" width="7" height="7" rx="1.5" />
-      <rect x="13" y="13" width="7" height="7" rx="1.5" />
-    </>,
-  ),
-  search: icon(
-    <>
-      <path d="m12 2.5 8.2 4.7v9.6L12 21.5l-8.2-4.7V7.2Z" />
-      <path d="m4 7.5 8 4.6 8-4.6M12 12v9" />
-    </>,
-  ),
-  practice: icon(
-    <>
-      <circle cx="12" cy="13.5" r="7" />
-      <path d="M12 9.5v4l2.5 1.5M9.5 3h5" />
-    </>,
-  ),
-  me: icon(
-    <>
-      <circle cx="12" cy="8.5" r="4" />
-      <path d="M4.5 20c1-4 4-6 7.5-6s6.500 2 7.500 6" />
-    </>,
-  ),
-};
-
 const NAV = [
-  { to: '/search', label: '试转', icon: ICONS.search },
-  { to: '/practice', label: '练习', icon: ICONS.practice },
-  { to: '/me', label: '我的', icon: ICONS.me },
-];
+  { to: '/search', label: '试转', icon: 'cube' },
+  { to: '/practice', label: '练习', icon: 'timer' },
+  { to: '/me', label: '我的', icon: 'user' },
+] as const;
 
 function Nav() {
   const location = useLocation();
@@ -92,15 +58,15 @@ function Nav() {
   const active = Math.max(0, NAV.findIndex((n) => pathname.startsWith(n.to)) + 1);
   return (
     <nav className="nav" aria-label="主导航">
-      <span className="nav-brand">{ICONS.search}魔方公式</span>
+      <span className="nav-brand"><img className="nav-icon" src={import.meta.env.BASE_URL + 'icon.svg'} alt="" />魔方公式</span>
       <span className="nav-thumb" aria-hidden="true" style={{ transform: `translateX(${active * 100}%)` }} />
       <NavLink to={formulaTo} replace={!inFormulas || formulaTo === pathname} className={`nav-item ${inFormulas ? 'active' : ''}`} onClick={onFormulaClick}>
-        {ICONS.formulas}
+        <AppIcon name="library" className="nav-icon" />
         <span>公式</span>
       </NavLink>
       {NAV.map((n) => (
         <NavLink key={n.to} to={n.to} replace={inCase || inTab} className="nav-item" state={tabState}>
-          {n.icon}
+          <AppIcon name={n.icon} className="nav-icon" />
           <span>{n.label}</span>
         </NavLink>
       ))}

@@ -1,6 +1,8 @@
+import { AppIcon } from '../components/AppIcon';
 import { useMemo } from 'react';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { AlgText } from '../components/AlgText';
+import { FormulaFocus, FormulaReading } from '../components/FormulaReading';
 import { CategoryPicker } from '../components/CategoryPicker';
 import { CubePlayer } from '../components/CubePlayer';
 import { PuzzleCaseDiagram } from '../components/PuzzleCaseDiagram';
@@ -29,15 +31,16 @@ function PuzzleDetail({ puzzle, formula }: { puzzle: FormulaCollection; formula:
 
   return <div className="page case-page puzzle-page" data-size={isOrtega ? 2 : undefined}>
     {state?.fromPuzzleList
-      ? <button type="button" className="back" onClick={() => navigate(-1)}>‹ 返回</button>
-      : <Link className="back" to={`/set/puzzle/${puzzle.id}`}>‹ {puzzle.name}公式</Link>}
+      ? <button type="button" className="back" aria-label="‹ 返回" onClick={() => navigate(-1)}><AppIcon name="chevron-left" size={15} />返回</button>
+      : <Link className="back" to={`/set/puzzle/${puzzle.id}`} aria-label={`‹ ${puzzle.name}公式`}><AppIcon name="chevron-left" size={15} />{puzzle.name}公式</Link>}
+    <FormulaFocus title={formula.name} raw={formula.alg} puzzleNotation={!isOrtega} />
     <header className="case-head">
       <PuzzleCaseDiagram puzzle={puzzle} formula={formula} />
       <div className="case-identity">
         <div className="case-title-row" data-long-name={formula.name.length > 12}>
           <h1 className="page-title">{formula.name}</h1>
-          <button type="button" className={`fav-btn ${favorite ? 'fav-on' : ''}`} aria-pressed={favorite}
-            onClick={() => toggleFavorite(id)}>{favorite ? '★ 已收藏' : '☆ 收藏'}</button>
+          <button type="button" className={`fav-btn ${favorite ? 'fav-on' : ''}`} aria-pressed={favorite} aria-label={favorite ? '★ 已收藏' : '☆ 收藏'}
+            onClick={() => toggleFavorite(id)}><AppIcon name="bookmark" size={15} />{favorite ? '已收藏' : '收藏'}</button>
         </div>
         <p className="muted">{puzzle.name} · {formula.stage}</p>
       </div>
@@ -56,16 +59,18 @@ function PuzzleDetail({ puzzle, formula }: { puzzle: FormulaCollection; formula:
           : <PuzzleViewer puzzle={puzzle.id} alg={formula.alg} setupAlg={formula.setupAlg} />}
       </div>
       <div className="case-side">
-        <section className="detail-card">
+        <section className="detail-card formula-sheet">
           <div className="case-alg-heading">
             <h2>公式</h2>
             <Link className="chip practice-this" to={isOrtega ? '/search?size=2' : `/search?puzzle=${puzzle.id}&case=${formula.id}`}>
               {isOrtega ? '自由试转' : '从起手试转'}
             </Link>
           </div>
-          <AlgText text={formula.alg} className="alg puzzle-alg" puzzleNotation={!isOrtega} />
+          <FormulaReading raw={formula.alg} label={formula.stage}>
+            <AlgText text={formula.alg} className="alg puzzle-alg" puzzleNotation={!isOrtega} />
+          </FormulaReading>
           <p className="puzzle-description">{formula.description}</p>
-          <a className="link-btn puzzle-source" href={formula.source} target="_blank" rel="noreferrer">查看转法资料 ↗</a>
+          <a className="link-btn puzzle-source" href={formula.source} target="_blank" rel="noreferrer">查看转法资料 <AppIcon name="external-link" size={13} /></a>
         </section>
       </div>
     </div>
@@ -90,7 +95,7 @@ function PuzzleList({ puzzle }: { puzzle: FormulaCollection }) {
   return <div className="page puzzle-page set-page">
     <header className="set-head">
       <div className="set-topline">
-        <Link className="set-back" to="/">‹ 公式库</Link>
+        <Link className="set-back" to="/" aria-label="‹ 公式库"><AppIcon name="chevron-left" size={15} />公式库</Link>
         <Link className="chip" to={puzzle.id === 'ortega' ? '/search?size=2' : `/search?puzzle=${puzzle.id}`}>自由试转</Link>
       </div>
       <h1 className="page-title">{puzzle.name}</h1>

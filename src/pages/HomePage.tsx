@@ -2,7 +2,8 @@ import { useContentReveal } from '../lib/useContentReveal';
 import { FormulaColors } from '../components/FormulaColors';
 import { browsePalette } from '../lib/colorScheme';
 import { useMemo } from 'react';
-import { useLocation } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
+import { AppIcon } from '../components/AppIcon';
 import { collectionCaseId, COLLECTION_CASES, FORMULA_COLLECTIONS } from '../data/formulaCollections';
 import type { FormulaCollection } from '../data/formulaCollections';
 import type { PuzzleFormula } from '../data/puzzleCatalog';
@@ -35,6 +36,19 @@ const SEARCH_SIZES = [
   { id: 'extra', label: '其他器型' },
 ] as const;
 
+const groupIndex = [
+  ...SETS.map(set => ({
+    name: set.name, size: is2x2Set(set.id) ? '2x2' : '3x3', count: set.cases.length, to: `/set/${set.id}`,
+    names: [set.id, set.name, set.description],
+  })),
+  { name: '四阶降阶法', size: '4x4', count: FOUR_FORMULAS.length, to: '/set/4x4', names: ['四阶', '4阶', '4x4', '4x4x4', '降阶', '四阶降阶法'] },
+  ...FORMULA_COLLECTIONS.map(puzzle => ({
+    name: puzzle.name, size: puzzle.id === 'ortega' ? '2x2' : 'extra', count: puzzle.formulas.length,
+    to: `/set/puzzle/${puzzle.id}`, names: [puzzle.id, puzzle.name, ...(puzzle.aliases.match(/Square One|Rubik Clock|\S+/g) ?? [])],
+  })),
+];
+
+const groupKey = (text: string) => text.toLowerCase().replace(/×/g, 'x').replace(/[\s-]/g, '');
 
 /** 每组用一个有代表性的情形做缩略图 */
 const COVER: Record<SetId, string> = {
@@ -88,6 +102,9 @@ export function HomePage() {
   const [searchSize, setSearchSize] = useUiValue<(typeof SEARCH_SIZES)[number]['id']>(`home:size:${key}`, 'all');
   const user = useUserData();
   const query = q.trim();
+  const keyForGroup = groupKey(query);
+  const matchingGroups = keyForGroup ? groupIndex.filter(group => (searchSize === 'all' || group.size === searchSize)
+    && group.names.some(name => groupKey(name) === keyForGroup)) : [];
   const matchesQuery = useMemo(() => query ? ALL_CASES.filter(c => matches(c, query, user)) : [], [query, user]);
   const results = searchSize === '4x4' || searchSize === 'extra' ? [] : searchSize === 'all' ? matchesQuery : matchesQuery.filter(c => is2x2Set(c.set) === (searchSize === '2x2'));
   const fourResults = query && (searchSize === 'all' || searchSize === '4x4') ? FOUR_FORMULAS.filter(c => {
@@ -163,6 +180,7 @@ export function HomePage() {
             autoCorrect="off"
             spellCheck={false}
           />
+          <AppIcon name="search" size={18} className="home-search-icon" />
           <FormulaColors iconOnly />
         </div>
       </header>
@@ -178,7 +196,12 @@ export function HomePage() {
             <p className="muted small" role="status">找到 {resultCount} 条</p>
           </div>
           <div ref={resultMotion}>
-            {!resultCount && <p className="empty">没有匹配的公式</p>}
+            {matchingGroups.map(group => <Link className="group-shortcut" key={group.to} to={group.to}
+              aria-label={`进入${group.name}公式组，共${group.count}条`}>
+              <AppIcon name="library" size={18} /><strong>{group.name}</strong>
+              <span className="small">整组 {group.count} 条</span><AppIcon name="chevron-right" size={16} />
+            </Link>)}
+            {!resultCount && !matchingGroups.length && <p className="empty">没有匹配的公式</p>}
             {fourResults.map(c => <FourFormulaLink key={c.id} formula={c} />)}
             <CaseList cases={results} memoryKey={`search-limit:${key}`} filterKey={JSON.stringify([query, searchSize])} />
             {extraResults.length > 0 && <ExtraSearchList key={query + searchSize} items={extraResults} memoryKey={`extra-results:${key}:${query}:${searchSize}`} />}

@@ -43,7 +43,7 @@ it('原十五组和新增九组都有入口、图解、说明、掌握数与进�
   }
 });
 
-it('方法封面只留方法名和分组信息，不再显示两行箭头说明', () => {
+it('方法封面显示方法名和分组信息，不再显示两行箭头说明', () => {
   const html = render();
   for (const method of METHODS) expect(html).not.toContain(method.hint);
 });
@@ -81,7 +81,14 @@ it('五个卡堆按二阶、CFOP、桥式、高阶、异形排入同一网格，
   expect(covers[4][1]).toContain('<h3>异形</h3>');
   expect(covers[4][1]).toContain('5 组 · 349 个情形');
   expect(covers[4][1]).toContain('金字塔 · 斜转 · 五魔方 · Square-1 · 魔表');
-  for (const [, body] of covers) expect(body).not.toContain('class="diagram"');
+  const decks = [...html.matchAll(/<section class="home-method-deck"[^>]*>([\s\S]*?)<\/section>/g)];
+  for (const [i, [, body]] of covers.entries()) {
+    expect(body).toContain('class="home-cover-specimen" aria-hidden="true"');
+    const preview = body.match(/<svg\b[\s\S]*?<\/svg>/)?.[0];
+    expect(preview).toBeTruthy();
+    const firstCard = decks[i][1].match(/<a[^>]*class="set-card"[^>]*>([\s\S]*?)<\/a>/)![1];
+    expect(firstCard).toContain(preview);
+  }
 });
 
 it('原有十五组仍按二阶、CFOP、桥式、四阶排序；展开和进入是相邻独立控件', () => {

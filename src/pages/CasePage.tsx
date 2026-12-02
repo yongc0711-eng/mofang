@@ -1,3 +1,4 @@
+import { AppIcon } from '../components/AppIcon';
 import { displayAlg } from '../lib/algDisplay';
 import { browsePalette, FACE_COLOR } from '../lib/colorScheme';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
@@ -9,6 +10,7 @@ import { readCaseSelection, rememberCaseSelection } from '../lib/caseSelection';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { AlgKeyboard } from '../components/AlgKeyboard';
 import { AlgText } from '../components/AlgText';
+import { FormulaFocus, FormulaReading } from '../components/FormulaReading';
 import { editAlgDraft } from '../lib/algKeyboard';
 import { CaseDiagram } from '../components/CaseDiagram';
 import { CaseDiagram2 } from '../components/CaseDiagram2';
@@ -166,47 +168,34 @@ export function CasePage() {
   };
 
   const row = (alg: string, isCustom: boolean) => (
-    <li key={alg} className={`alg-row ${alg === playing ? 'alg-row-on' : ''}`}>
-      <button
-        className="alg-play"
-        onClick={() => setSelected(alg)}
-        aria-label={`查看这条公式的起手 ${alg}`}
-      >
-        <AlgText text={displayAlg(c.id, alg)} />
-        <span className="muted small">
-          {moveCount(alg)} 步{isCustom && ' · 我的公式'}
-        </span>
-      </button>
-      <div className="alg-actions">
-        {alg === primary ? (
-          <span className="tag">主公式</span>
-        ) : isCustom && !customSolves(alg) ? (
-          <span className="muted small">解决不了此情形</span>
-        ) : (
-          <button className="link-btn" onClick={() => setPrimaryAlg(c.id, alg)}>
-            设为主公式
-          </button>
-        )}
-        {isCustom && (
-          <button
-            className="link-btn danger"
-            onClick={() => {
-              removeCustomAlg(c.id, alg);
-              if (selected === alg) setSelected(null);
-            }}
-          >
-            删除
-          </button>
-        )}
-      </div>
+    <li key={alg}>
+      <FormulaReading raw={alg} active={alg === playing} steps={moveCount(alg)}
+        label={isCustom ? (alg === primary ? '我的主公式' : '我的公式') : alg === primary ? '主公式' : '备选公式'}
+        actions={(alg !== primary || isCustom) && <>
+          {alg !== primary && (isCustom && !customSolves(alg) ? <span className="muted small">解决不了此情形</span>
+            : <button type="button" className="link-btn" onClick={() => setPrimaryAlg(c.id, alg)}>设为主公式</button>)}
+          {isCustom && <button type="button" className="link-btn danger" onClick={() => {
+            removeCustomAlg(c.id, alg);
+            if (selected === alg) setSelected(null);
+          }}>删除</button>}
+        </>}>
+        <button
+          type="button"
+          className="alg-play"
+          onClick={() => setSelected(alg)}
+          aria-pressed={alg === playing}
+          aria-label={`查看这条公式的起手 ${alg}`}
+        >
+          <AlgText text={displayAlg(c.id, alg)} />
+        </button>
+      </FormulaReading>
     </li>
   );
 
   return (
     <div className="page case-page" data-size={is2x2 ? 2 : undefined} data-set={c.set} data-method={set.method}>
-      <button className="back" onClick={() => navigate(-1)}>
-        ‹ 返回
-      </button>
+      <button type="button" className="back" aria-label="‹ 返回" onClick={() => navigate(-1)}><AppIcon name="chevron-left" size={15} />返回</button>
+      <FormulaFocus key={c.id} title={c.name} caseId={c.id} raw={playbackAlg} />
       <header className="case-head">
         {set.view === 'top2' || set.view === 'both2'
           ? <CaseDiagram2 colors={diagramColors2(viewCase, palette)} view={set.view} />
@@ -216,10 +205,10 @@ export function CasePage() {
             <h1 className="page-title">{c.name}</h1>
             <button
               className={`fav-btn ${favorite ? 'fav-on' : ''}`}
-              aria-pressed={favorite}
+              aria-pressed={favorite} aria-label={favorite ? '★ 已收藏' : '☆ 收藏'}
               onClick={() => toggleFavorite(c.id)}
             >
-              {favorite ? '★ 已收藏' : '☆ 收藏'}
+              <AppIcon name="bookmark" size={15} />{favorite ? '已收藏' : '收藏'}
             </button>
           </div>
           <p className="muted">
@@ -268,7 +257,7 @@ export function CasePage() {
               sideRef.current?.scrollIntoView({ block: 'start', behavior: reduceMotion ? 'auto' : 'smooth' });
             }}
           >
-            <span aria-hidden="true">↓</span> {is2x2 || cmllHint || c.recognition ? '识别与公式' : '公式'}
+            <AppIcon name="chevron-down" size={15} /> {is2x2 || cmllHint || c.recognition ? '识别与公式' : '公式'}
           </button>
         </div>
         <div className="case-side" ref={sideRef}>
@@ -298,7 +287,7 @@ export function CasePage() {
             </p>
           )}
 
-          <section className="detail-card">
+          <section className="detail-card formula-sheet">
             <div className="case-alg-heading">
               <h2>公式</h2>
               <Link className="chip practice-this" to={`/practice?case=${c.id}`}

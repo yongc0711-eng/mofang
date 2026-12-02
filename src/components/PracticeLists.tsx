@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { AppIcon } from './AppIcon';
 import type { PracticeList } from '../types';
 import type { PracticeCase, PracticeSize } from '../lib/practiceCatalog';
 import { matches, squash } from '../lib/search';
@@ -57,7 +58,7 @@ export function PracticeLists({ size, candidates, picked, open, onToggle, onPick
       <h2>我的练习单</h2>
       {lists.map(list => <div key={list.id} className="saved-list">
         <button type="button" className="list-launch" aria-label={`练习 ${list.name}`} onClick={() => onLoad(list, true)}>
-          <strong>{list.name}</strong><small>{list.caseIds.length} 个情形 · 开练 ›</small>
+          <strong>{list.name}</strong><small>{list.caseIds.length} 个情形 · 开练 <AppIcon name="chevron-right" size={12} /></small>
         </button>
         <button type="button" className="link-btn" aria-label={`编辑 ${list.name}`} onClick={() => {
           onLoad(list, false); setName(list.name); setEditId(list.id); setQuery(''); setLimit(PAGE); setMessage('');
