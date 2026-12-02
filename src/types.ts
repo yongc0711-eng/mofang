@@ -1,3 +1,5 @@
+import type { PuzzleType } from './data/puzzleCatalog';
+
 export type MethodId = 'cfop' | 'roux' | '2x2';
 export type SetId = 'f2l' | 'oll' | 'pll' | 'coll' | 'wv' | 'zbls' | 'zbll' | 'cmll' | 'lse' | 'sbls' | 'eolr' | 'cll' | 'eg1' | 'eg2';
 
@@ -61,6 +63,6 @@ export interface UserData {
 export interface PracticeList {
   id: string;
   name: string;
-  size: 2 | 3 | 4;
+  size: PuzzleType;
   caseIds: string[];
 }

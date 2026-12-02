@@ -1,4 +1,4 @@
-import { openPracticeRange, practiceRange } from './practice-range';
+import { choosePracticePuzzle, expectPracticePuzzle, openPracticeRange, practiceRange } from './practice-range';
 import { test, expect, type Page } from '@playwright/test';
 import { getCase } from '../src/data';
 import { caseState } from '../src/lib/cases';
@@ -9,7 +9,6 @@ const button = (page: Page, group: string, name: string) => page
   .getByRole('group', { name: group, exact: true })
   .getByRole('button', { name, exact: true });
 
-const size = (page: Page, name: string) => button(page, '魔方阶数', name);
 const set = (page: Page, name: string) => button(page, '选择公式组', name);
 const group = (page: Page, name: string) => button(page, '按分组筛选', name);
 const status = (page: Page, name: string) => button(page, '按学习状态筛选', name);
@@ -58,10 +57,10 @@ test('练习设置默认收起筛选，键盘展开后可选组，收起并切�
   await expect(summary).toContainText('手选 1 个情形');
   await expectCount(page, 1);
   await expect(start).toBeEnabled();
-  await size(page, '二阶').click();
-  await expectCount(page, 126);
+  await choosePracticePuzzle(page, '二阶');
+  await expectCount(page, 138);
   await expect(summary).not.toContainText('手选');
-  await size(page, '三阶').click();
+  await choosePracticePuzzle(page, '三阶');
   await expectCount(page, 1);
   await expect(summary).toContainText('手选 1 个情形');
   await clearCases(page).click();
@@ -147,8 +146,8 @@ test('切换阶数与离开页面后各自恢复公式组、分组、学习状�
   await picked(page, 'Aa').click();
   await expectCount(page, 1);
 
-  await size(page, '二阶').click();
-  await expectCount(page, 126);
+  await choosePracticePuzzle(page, '二阶');
+  await expectCount(page, 138);
   await openPracticeRange(page);
   await expect(status(page, '全部')).toHaveAttribute('aria-pressed', 'true');
   await set(page, 'EG-1').click();
@@ -160,7 +159,7 @@ test('切换阶数与离开页面后各自恢复公式组、分组、学习状�
   await picked(page, 'EG-1 H 2').click();
   await expectCount(page, 2);
 
-  await size(page, '三阶').click();
+  await choosePracticePuzzle(page, '三阶');
   await openPracticeRange(page);
   await expect(set(page, 'PLL')).toHaveAttribute('aria-pressed', 'true');
   await expect(group(page, '只换棱')).toHaveAttribute('aria-pressed', 'true');
@@ -170,10 +169,10 @@ test('切换阶数与离开页面后各自恢复公式组、分组、学习状�
   await clearCases(page).click();
   await expectCount(page, 4);
 
-  await size(page, '二阶').click();
+  await choosePracticePuzzle(page, '二阶');
   await page.getByRole('link', { name: '我的', exact: true }).click();
   await page.getByRole('link', { name: '练习', exact: true }).click();
-  await expect(size(page, '二阶')).toHaveAttribute('aria-pressed', 'true');
+  await expectPracticePuzzle(page, '二阶');
   await openPracticeRange(page);
   await expect(set(page, 'EG-1')).toHaveAttribute('aria-pressed', 'true');
   await expect(group(page, 'H')).toHaveAttribute('aria-pressed', 'true');
@@ -189,7 +188,7 @@ test('切换阶数与离开页面后各自恢复公式组、分组、学习状�
 
 test('组页直达只改对应阶数，详情返回保留后来切换的范围', async ({ page }) => {
   await page.goto('/#/practice');
-  await size(page, '二阶').click();
+  await choosePracticePuzzle(page, '二阶');
   await openPracticeRange(page);
   await set(page, 'EG-1').click();
   await group(page, 'H').click();
@@ -199,11 +198,11 @@ test('组页直达只改对应阶数，详情返回保留后来切换的范围',
 
   await page.goto('/#/set/eolr');
   await page.getByRole('link', { name: '练习 EOLR', exact: true }).click();
-  await expect(size(page, '三阶')).toHaveAttribute('aria-pressed', 'true');
+  await expectPracticePuzzle(page, '三阶');
   await openPracticeRange(page);
   await expect(set(page, 'EOLR')).toHaveAttribute('aria-pressed', 'true');
   await expectCount(page, 51);
-  await size(page, '二阶').click();
+  await choosePracticePuzzle(page, '二阶');
   await openPracticeRange(page);
   await expect(set(page, 'EG-1')).toHaveAttribute('aria-pressed', 'true');
   await expect(group(page, 'H')).toHaveAttribute('aria-pressed', 'true');
@@ -221,10 +220,10 @@ test('组页直达只改对应阶数，详情返回保留后来切换的范围',
   await page.getByRole('button', { name: '‹ 返回', exact: true }).click();
   await expect(practice).toHaveAttribute('data-phase', 'done');
   await page.getByRole('button', { name: '‹ 结束', exact: true }).click();
-  await expect(size(page, '二阶')).toHaveAttribute('aria-pressed', 'true');
+  await expectPracticePuzzle(page, '二阶');
   await expect(picked(page, 'EG-1 H 1')).toHaveAttribute('aria-pressed', 'true');
   await expectCount(page, 1);
-  await size(page, '三阶').click();
+  await choosePracticePuzzle(page, '三阶');
   await openPracticeRange(page);
   await expect(set(page, 'EOLR')).toHaveAttribute('aria-pressed', 'true');
   await expectCount(page, 51);

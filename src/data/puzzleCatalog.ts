@@ -5,6 +5,7 @@ import { bigCubeFormulas } from './bigCubeCases';
 import { PYRAMINX_L4E } from './pyraminxCases';
 
 export type PuzzleId = '5x5x5' | '6x6x6' | '7x7x7' | 'pyraminx' | 'skewb' | 'megaminx' | 'square1' | 'clock';
+export type PuzzleType = 2 | 3 | 4 | PuzzleId;
 export interface PuzzleFormula {
   id: string;
   name: string;
@@ -58,4 +59,9 @@ export const PUZZLES: PuzzleEntry[] = [
   { id: 'megaminx', name: '五魔方', aliases: 'Megaminx 五魔 十二面体', formulas: MEGAMINX_FORMULAS },
   { id: 'square1', name: 'Square-1', aliases: 'SQ1 SQ-1 Square1 Square One 方形一号 扇形魔方', formulas: SQUARE1_FORMULAS },
   { id: 'clock', name: '魔表', aliases: 'Clock Rubik Clock 魔钟', formulas: CLOCK_FORMULAS },
+];
+
+export const PUZZLE_CHOICES: ReadonlyArray<{ id: PuzzleType; name: string }> = [
+  { id: 2, name: '二阶' }, { id: 3, name: '三阶' }, { id: 4, name: '四阶' },
+  ...PUZZLES.map(({ id, name }) => ({ id, name })),
 ];

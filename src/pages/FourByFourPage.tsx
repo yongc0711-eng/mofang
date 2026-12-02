@@ -101,7 +101,7 @@ export function FourByFourPage() {
   const navigate = useNavigate();
   const formula = FOUR_FORMULAS.find(item => item.id === formulaId);
   return <div className="page four-page">
-    {state?.returnToList ? <button type="button" className="back" aria-label="‹ 返回" onClick={() => navigate(-1)}><AppIcon name="chevron-left" size={15} />返回</button>
+    {state?.returnToList || state?.fromPracticeResult ? <button type="button" className="back" aria-label="‹ 返回" onClick={() => navigate(-1)}><AppIcon name="chevron-left" size={15} />返回</button>
       : <Link className="set-back" to={formulaId ? '/set/4x4' : '/'} aria-label={formulaId ? '‹ 四阶降阶法' : '‹ 公式库'}><AppIcon name="chevron-left" size={15} />{formulaId ? '四阶降阶法' : '公式库'}</Link>}
     {formula ? <Demonstration key={formula.id} formula={formula} /> : formulaId ? <p>找不到这个四阶公式。</p> : <>
       <h1 className="page-title">四阶降阶法</h1>

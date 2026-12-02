@@ -434,6 +434,7 @@ main { padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 16px); 
 .puzzle-stage-heading { margin: 16px 0 8px; font-size: var(--fs-meta); color: var(--muted); }
 .puzzle-card-meta { flex-basis: 100%; color: var(--muted); font-size: var(--fs-meta); }
 .puzzle-description { margin: 8px 0 4px; color: var(--muted); line-height: 1.65; }
+.puzzle-actions { display: flex; justify-content: flex-end; align-items: center; flex-wrap: wrap; gap: 6px; }
 .puzzle-alg { display: block; line-height: 1.75; }
 .puzzle-source { display: inline-flex; align-items: center; min-height: 32px; font-size: var(--fs-meta); }
 .model-loading { min-height: 160px; display: grid; place-content: center; }

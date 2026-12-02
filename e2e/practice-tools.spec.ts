@@ -1,4 +1,4 @@
-import { openPracticeRange } from './practice-range';
+import { expectPracticePuzzle, openPracticeRange } from './practice-range';
 import { expect, test, type Page } from '@playwright/test';
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
@@ -90,7 +90,7 @@ test('四阶状态、收藏、定点计时及收藏练习共享同一条记录',
   await page.getByRole('link', { name: '1 收藏', exact: true }).click();
   await expect(button(page, '四阶')).toHaveAttribute('aria-pressed', 'true');
   await page.getByRole('link', { name: '练习收藏' }).click();
-  await expect(button(page, '四阶')).toHaveAttribute('aria-pressed', 'true');
+  await expectPracticePuzzle(page, '四阶');
   await expect(page.locator('.practice-pool')).toHaveText('范围内共 1 个情形');
   await button(page, '开始练习').click();
   await expect(practice.locator('.practice-scramble code')).toHaveText(setup);

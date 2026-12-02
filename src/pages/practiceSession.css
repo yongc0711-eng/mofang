@@ -34,6 +34,7 @@
 }
 .practice.practice-session .practice-pad .muted { color: var(--muted); }
 .practice-session:is([data-phase='ready'], [data-phase='paused']) .practice-pad:has(details[open]) { touch-action: pan-y; }
+.practice-session[data-collection]:is([data-phase='ready'], [data-phase='paused']) .practice-pad { touch-action: pan-y pinch-zoom; }
 .practice-session .session-diagram-toggle { align-self: flex-start; }
 .practice.practice-session .practice-case {
   justify-content: flex-start;

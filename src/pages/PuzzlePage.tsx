@@ -13,7 +13,7 @@ import type { PuzzleFormula } from '../data/puzzleCatalog';
 import { browsePalette } from '../lib/colorScheme';
 import { useContentReveal } from '../lib/useContentReveal';
 import { useDevicePrefs } from '../store/devicePrefs';
-import { setStatus, STATUS_LABEL, statusOf, toggleFavorite, useUserData } from '../store/userStore';
+import { formatTime, setStatus, STATUS_LABEL, statusOf, timeStats, toggleFavorite, useUserData } from '../store/userStore';
 import { NotFound } from './SetPage';
 
 const statuses = ['none', 'learning', 'mastered'] as const;
@@ -27,10 +27,11 @@ function PuzzleDetail({ puzzle, formula }: { puzzle: FormulaCollection; formula:
   const id = collectionCaseId(puzzle, formula);
   const status = statusOf({ id }, user);
   const favorite = !!user.cases[id]?.favorite;
+  const stats = timeStats(id, user);
   const isOrtega = puzzle.id === 'ortega';
 
   return <div className="page case-page puzzle-page" data-size={isOrtega ? 2 : undefined}>
-    {state?.fromPuzzleList
+    {state?.fromPuzzleList || state?.fromPracticeResult
       ? <button type="button" className="back" aria-label="‹ 返回" onClick={() => navigate(-1)}><AppIcon name="chevron-left" size={15} />返回</button>
       : <Link className="back" to={`/set/puzzle/${puzzle.id}`} aria-label={`‹ ${puzzle.name}公式`}><AppIcon name="chevron-left" size={15} />{puzzle.name}公式</Link>}
     <FormulaFocus title={formula.name} raw={formula.alg} puzzleNotation={!isOrtega} />
@@ -62,13 +63,18 @@ function PuzzleDetail({ puzzle, formula }: { puzzle: FormulaCollection; formula:
         <section className="detail-card formula-sheet">
           <div className="case-alg-heading">
             <h2>公式</h2>
-            <Link className="chip practice-this" to={isOrtega ? '/search?size=2' : `/search?puzzle=${puzzle.id}&case=${formula.id}`}>
-              {isOrtega ? '自由试转' : '从起手试转'}
-            </Link>
+            <div className="puzzle-actions">
+              <Link className="chip" to={isOrtega ? '/search?size=2' : `/search?puzzle=${puzzle.id}&case=${formula.id}`}>
+                {isOrtega ? '自由试转' : '从起手试转'}
+              </Link>
+              <Link className="chip practice-this" to={`/practice?case=${encodeURIComponent(id)}`}
+                state={{ fromFormula: `/set/puzzle/${puzzle.id}/${formula.id}` }}>练这题</Link>
+            </div>
           </div>
           <FormulaReading raw={formula.alg} label={formula.stage}>
             <AlgText text={formula.alg} className="alg puzzle-alg" puzzleNotation={!isOrtega} />
           </FormulaReading>
+          {stats && <p className="muted small puzzle-description">最近 {stats.count} 次 · 上次 {formatTime(stats.last)} 秒 · 平均 {formatTime(stats.avg)} 秒 · 最快 {formatTime(stats.best)} 秒</p>}
           <p className="puzzle-description">{formula.description}</p>
           <a className="link-btn puzzle-source" href={formula.source} target="_blank" rel="noreferrer">查看转法资料 <AppIcon name="external-link" size={13} /></a>
         </section>
@@ -92,11 +98,15 @@ function PuzzleList({ puzzle }: { puzzle: FormulaCollection }) {
   const selected = stages.has(stage) ? stage : '全部';
   const revealed = useContentReveal<HTMLDivElement>(selected);
   const count = stages.get(selected)?.length ?? puzzle.formulas.length;
+  const practiceParams = new URLSearchParams({ set: puzzle.id, group: selected });
   return <div className="page puzzle-page set-page">
     <header className="set-head">
       <div className="set-topline">
         <Link className="set-back" to="/" aria-label="‹ 公式库"><AppIcon name="chevron-left" size={15} />公式库</Link>
-        <Link className="chip" to={puzzle.id === 'ortega' ? '/search?size=2' : `/search?puzzle=${puzzle.id}`}>自由试转</Link>
+        <div className="puzzle-actions">
+          <Link className="chip" to={puzzle.id === 'ortega' ? '/search?size=2' : `/search?puzzle=${puzzle.id}`}>自由试转</Link>
+          <Link className="chip practice-this" to={`/practice?${practiceParams}`}>练习本组</Link>
+        </div>
       </div>
       <h1 className="page-title">{puzzle.name}</h1>
       {puzzle.id === 'ortega' && <p className="puzzle-description">先直观拼成一个底面，侧色可以暂时错开。用 OLL 定向顶面，再用 PBL 同时排列两层。</p>}

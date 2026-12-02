@@ -6,6 +6,7 @@ import type { PuzzleId } from '../data/puzzleCatalog';
 import { invertSquareMove, squareCanSlice, squareMove, squareSolved, squareSteps } from '../lib/squareOne';
 import { SquareShape } from './SquareShape';
 import { puzzleAppearance } from '../lib/puzzleAppearance';
+import { puzzleSetup } from '../lib/puzzleSetup';
 import { useDevicePrefs } from '../store/devicePrefs';
 import { PuzzlePlaybackControls } from './PuzzlePlaybackControls';
 import { usePlaybackSpeed } from './PlaybackTransport';
@@ -171,11 +172,7 @@ function ModelBody({ puzzle, alg, trialAlg, setupAlg }: ModelProps) {
   const [suffix, setSuffix] = useState('');
   const [layer, setLayer] = useState('');
   const position = useMemo(() => ({ moves: formula ?? history, index: formula ? step : history.length }), [formula, history, step]);
-  const setup = useMemo(() => {
-    if (setupAlg !== undefined) return setupAlg;
-    const source = alg ?? trialAlg ?? '';
-    return puzzle === 'square1' ? squareSteps(source).reverse().map(invertSquareMove).join(' ') : new Alg(source).invert().toString();
-  }, [puzzle, alg, trialAlg, setupAlg]);
+  const setup = useMemo(() => puzzleSetup(puzzle, { alg: alg ?? trialAlg ?? '', setupAlg }), [puzzle, alg, trialAlg, setupAlg]);
   const squareBase = useMemo(() => puzzle === 'square1' ? squareSteps(setup).reduce(squareMove, squareSolved()) : squareSolved(), [puzzle,setup]);
   const canSlice = useMemo(() => puzzle !== 'square1' || squareCanSlice(history.reduce(squareMove, squareBase)), [puzzle, history, squareBase]);
   useEffect(() => {

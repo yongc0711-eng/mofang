@@ -1,5 +1,7 @@
 # 任务
 
+- [全器型计时练习](tasks/all-puzzle-practice.md) · 练习和试转共用折叠器型菜单，11 种器型的公式都能按组、按题或从收藏开练。
+
 - [练习设置与计时界面](tasks/practice-layout-refresh.md) · 首屏直接开练，按需展开筛选，准备、计时和成绩各有明确的阅读顺序。
 
 - [试转器型折叠菜单](tasks/trial-puzzle-picker.md) · 点击当前器型切换二至七阶或异形，模型与转法键盘保持原位。

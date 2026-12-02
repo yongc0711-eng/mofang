@@ -24,9 +24,12 @@ export function PracticeLists({ size, candidates, picked, open, onToggle, onPick
   const results = useMemo(() => {
     const q = query.trim();
     if (!q) return candidates;
-    return candidates.filter(c => c.set === '4x4'
-      ? [c.name, c.id, c.group, c.formula.aliases].join(' ').toLowerCase().includes(q.toLowerCase()) || squash(c.formula.alg).includes(squash(q))
-      : matches(c, q, user));
+    return candidates.filter(c => {
+      if (!('formula' in c)) return matches(c, q, user);
+      const aliases = 'collection' in c ? c.collection.aliases : c.formula.aliases;
+      return [c.name, c.id, c.group, aliases].join(' ').toLowerCase().includes(q.toLowerCase()) ||
+        squash(c.formula.alg).includes(squash(q));
+    });
   }, [query, candidates, user]);
   const resetEditor = () => { setEditId(undefined); setName(''); setQuery(''); setLimit(PAGE); };
   const toggleLabel = open ? '收起列表' : '选择情形';

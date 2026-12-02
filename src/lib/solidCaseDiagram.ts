@@ -1,4 +1,4 @@
-import { Alg } from 'cubing/alg';
+import { puzzleSetup } from './puzzleSetup';
 import { puzzles } from 'cubing/puzzles';
 import type { PuzzleFormula } from '../data/puzzleCatalog';
 import { puzzleAppearance, stickerColorVariable, type SolidPuzzleId } from './puzzleAppearance';
@@ -58,7 +58,7 @@ export async function solidCaseDiagram(puzzle: SolidPuzzleId, formula: Pick<Puzz
     geometries.set(puzzle, geometry);
   }
   const { polygons, model, colors } = await geometry;
-  const setup = formula.setupAlg ?? new Alg(formula.alg).invert();
+  const setup = puzzleSetup(puzzle, formula);
   const start = model.defaultPattern().applyAlg(puzzleAppearance(puzzle).setup).applyAlg(setup);
   // Position i stores its source piece; subtract its twist to find the visible source sticker.
   const paths = new Map<string, string[]>();

@@ -1,4 +1,4 @@
-import { openPracticeRange } from './practice-range';
+import { choosePracticePuzzle, openPracticeRange } from './practice-range';
 import { test, expect, type Page } from '@playwright/test';
 import { verifySetup2 } from '../src/lib/practice2';
 
@@ -10,13 +10,12 @@ for (const scheme of ['light', 'dark'] as const) {
   test(`二阶练习设置与三阶隔离、底色池独立、触控尺寸 ${scheme}`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: scheme });
     await page.goto('/#/practice');
-    const sizes = page.getByRole('group', { name: '魔方阶数', exact: true });
     const scope = page.getByRole('group', { name: '选择公式组', exact: true });
     await expect(page.locator('.practice-start')).toContainText('1211 个情形');
-    await sizes.getByRole('button', { name: '二阶', exact: true }).click();
+    await choosePracticePuzzle(page, '二阶');
     await openPracticeRange(page);
-    await expect(scope.getByRole('button')).toHaveText(['CLL', 'EG-1', 'EG-2']);
-    await expect(page.locator('.practice-start')).toContainText('126 个情形');
+    await expect(scope.getByRole('button')).toHaveText(['CLL', 'EG-1', 'EG-2', 'Ortega']);
+    await expect(page.locator('.practice-start')).toContainText('138 个情形');
     await scope.getByRole('button', { name: 'EG-1', exact: true }).click();
     await expect(page.locator('.practice-start')).toContainText('42 个情形');
     await page.locator('#practice-colors').click();
@@ -31,7 +30,7 @@ for (const scheme of ['light', 'dark'] as const) {
     }
     await page.keyboard.press('Escape');
     await expect(page.locator('#practice-colors')).toBeFocused();
-    await sizes.getByRole('button', { name: '三阶', exact: true }).click();
+    await choosePracticePuzzle(page, '三阶');
     await openPracticeRange(page);
     await expect(scope.getByRole('button')).toHaveCount(11);
     await expect(page.locator('.practice-start')).toContainText('1211 个情形');
@@ -40,7 +39,7 @@ for (const scheme of ['light', 'dark'] as const) {
     await expect(dialog.getByRole('button', { name: 'cfop 练习底色白色', exact: true })).toHaveAttribute('aria-pressed', 'true');
     await expect(dialog.getByRole('button', { name: 'cfop 练习底色蓝色', exact: true })).toHaveAttribute('aria-pressed', 'false');
     await page.keyboard.press('Escape');
-    await sizes.getByRole('button', { name: '二阶', exact: true }).click();
+    await choosePracticePuzzle(page, '二阶');
     await page.locator('#practice-colors').click();
     await expect(dialog.getByRole('button', { name: '二阶练习底色蓝色', exact: true })).toHaveAttribute('aria-pressed', 'true');
     await page.keyboard.press('Escape');

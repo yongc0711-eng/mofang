@@ -40,6 +40,19 @@ it('具名练习单增删改与备份迁移，重复、跨阶和不存在的 ID 
   expect(() => savePracticeList(3, '周末', ['pll-t'], list.id)).toThrow('已删除');
 });
 
+it('异形与 Ortega 练习单备份能恢复，器型与情形必须匹配', () => {
+  importUserData(JSON.stringify(empty));
+  const clock = savePracticeList('clock', '每日练习', ['clock:clock-ul', 'ortega:sune', 'clock:clock-ul']);
+  const two = savePracticeList(2, '每日练习', ['ortega:sune', 'eg1-h-1', 'clock:clock-ul']);
+  expect(clock.caseIds).toEqual(['clock:clock-ul']);
+  expect(two.caseIds).toEqual(['ortega:sune', 'eg1-h-1']);
+  const backup = exportUserData();
+  importUserData(JSON.stringify(empty));
+  importUserData(backup);
+  expect(user().practiceLists).toEqual([clock, two]);
+  expect(() => savePracticeList('skewb', '其他器型', ['clock:clock-ul'])).toThrow('至少选一个');
+});
+
 describe('主公式', () => {
   beforeEach(() => importUserData(JSON.stringify(empty)));
 

@@ -7,6 +7,8 @@ import { colorTabIndex } from './colorDialog';
 import { ALL_CASES, getCase, getSet } from '../data';
 import { diagramColors2, is2x2Set } from './cases2';
 import { CaseDiagram2 } from '../components/CaseDiagram2';
+import { PuzzleCaseDiagram } from '../components/PuzzleCaseDiagram';
+import { FORMULA_COLLECTIONS } from '../data/formulaCollections';
 import { PracticeQuestionDiagram, PracticePage } from '../pages/PracticePage';
 import { setUi } from './uiState';
 import { ColorDialog } from '../components/ColorDialog';
@@ -51,8 +53,8 @@ it('independent two-dimensional practice pool migrates, snapshots, samples unifo
   expect(initializeColorPools({ twoByTwoBottoms: ['red', 'red'] }, prefs).twoByTwoBottoms).toEqual(['red']);
   expect(() => colorCandidates('2x2', { ...copy, twoByTwoBottoms: [] })).toThrow('至少选择');
 });
-it('default three-dimensional practice remains 1211 and the two-dimensional scope is exactly 126', () => {
-  for (const [size, count, names, excluded] of [[3, 1211, ['OLL', 'PLL', 'CMLL', 'ZBLS', 'ZBLL'], ['CLL', 'EG-1', 'EG-2']], [2, 126, ['CLL', 'EG-1', 'EG-2'], ['OLL', 'PLL', 'CMLL', 'ZBLS', 'ZBLL']]] as const) {
+it('三阶练习有 1211 题，二阶在原 126 题基础上收录 Ortega 十二式', () => {
+  for (const [size, count, names, excluded] of [[3, 1211, ['OLL', 'PLL', 'CMLL', 'ZBLS', 'ZBLL'], ['CLL', 'EG-1', 'EG-2', 'Ortega']], [2, 138, ['CLL', 'EG-1', 'EG-2', 'Ortega'], ['OLL', 'PLL', 'CMLL', 'ZBLS', 'ZBLL']]] as const) {
     setUi('practice:scope', { size, sets: [], group: '全部', filter: 'all', picked: [], showPicker: false });
     const html = renderToStaticMarkup(<MemoryRouter><PracticePage /></MemoryRouter>);
     expect(html).toContain(`范围内共 ${count} 个情形`);
@@ -83,4 +85,15 @@ it('three-method tab navigation wraps with Home/End and a single two-dimensional
   expect(html.match(/aria-label="二阶练习底色/g)).toHaveLength(7);
   expect(html.match(/aria-pressed="true"/g)).toHaveLength(1);
   expect(html).not.toContain('桥色');
+});
+
+it('Ortega practice cards use the frozen session palette for both OLL and PBL when browsing uses white', () => {
+  const puzzle = FORMULA_COLLECTIONS.find(collection => collection.id === 'ortega')!;
+  const palette = bottomPalette('green');
+  for (const formula of puzzle.formulas) {
+    const expected = renderToStaticMarkup(<CaseDiagram2 colors={diagramColors2({ algs: [formula.alg] }, palette)}
+      view={formula.stage.includes('PBL') ? 'both2' : 'top2'} />);
+    expect(renderToStaticMarkup(<PuzzleCaseDiagram puzzle={puzzle} formula={formula} palette={palette} />), formula.id).toBe(expected);
+    expect(renderToStaticMarkup(<PuzzleCaseDiagram puzzle={puzzle} formula={formula} />), formula.id).not.toBe(expected);
+  }
 });

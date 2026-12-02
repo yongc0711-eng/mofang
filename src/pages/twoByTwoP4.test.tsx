@@ -81,11 +81,12 @@ describe('2x2 P4 页面接线与练习隔离', () => {
       ),
     );
     expect(html).toContain('范围内共 42 个情形');
-    expect(html).toContain('aria-label="魔方阶数"');
+    expect(html).toContain('aria-label="选择练习器型：二阶" aria-expanded="false"');
     expect(html).not.toContain('>OLL<');
     expect(html).toContain('>CLL<');
     expect(html).toContain('>EG-1<');
     expect(html).toContain('>EG-2<');
+    expect(html).toContain('>Ortega<');
   });
 
   it('userStore.primaryAlgOf 对二阶合法/非法自定义公式走 cases2 校验', () => {

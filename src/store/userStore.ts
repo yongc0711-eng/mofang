@@ -29,7 +29,7 @@ function cleanLists(value: unknown): PracticeList[] {
   const result: PracticeList[] = [];
   for (const item of value) {
     if (!item || typeof item.id !== 'string' || !item.id || typeof item.name !== 'string' ||
-        !item.name.trim() || ![2, 3, 4].includes(item.size) || !Array.isArray(item.caseIds)) continue;
+        !item.name.trim() || !Array.isArray(item.caseIds)) continue;
     const caseIds = [...new Set<string>(item.caseIds.filter((id: unknown) => {
       const c = typeof id === 'string' && getPracticeCase(id);
       return c && sizeOfSet(c.set) === item.size;
@@ -74,7 +74,7 @@ export function savePracticeList(size: PracticeList['size'], name: string, caseI
   const id = editId ?? globalThis.crypto?.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
   const [list] = cleanLists([{ id, name, size, caseIds }]);
   if (!list) throw new Error('请填写练习单名称并至少选一个情形');
-  if (lists.some(old => old.size === size && old.name === list.name && old.id !== list.id)) throw new Error('这个阶数已有同名练习单');
+  if (lists.some(old => old.size === size && old.name === list.name && old.id !== list.id)) throw new Error('这个器型已有同名练习单');
   if (editId && !lists.some(old => old.id === editId && old.size === size)) throw new Error('这张练习单已删除');
   commit({ ...data, practiceLists: editId ? lists.map(old => old.id === editId ? list : old) : [...lists, list] });
   return list;

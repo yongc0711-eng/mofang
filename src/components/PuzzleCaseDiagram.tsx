@@ -3,27 +3,28 @@ import type { FormulaCollection } from '../data/formulaCollections';
 import type { PuzzleFormula } from '../data/puzzleCatalog';
 import { diagramColors2 } from '../lib/cases2';
 import { clockCorners, clockPreparedFrame, clockTimeline } from '../lib/clockPuzzle';
-import { browsePalette } from '../lib/colorScheme';
+import { browsePalette, type Palette } from '../lib/colorScheme';
 import type { SolidPuzzleId } from '../lib/puzzleAppearance';
 import type { StickerPath } from '../lib/solidCaseDiagram';
-import { invertSquareMove, squareMove, squareSolved, squareSteps } from '../lib/squareOne';
+import { squareMove, squareSolved, squareSteps } from '../lib/squareOne';
+import { puzzleSetup } from '../lib/puzzleSetup';
 import { useDevicePrefs } from '../store/devicePrefs';
 import { CaseDiagram2 } from './CaseDiagram2';
 import { ClockDialInk } from './ClockDialInk';
 import { SquareShape } from './SquareShape';
 import './puzzleCaseDiagram.css';
 
-interface Props { puzzle: FormulaCollection; formula: PuzzleFormula; size?: number }
+interface Props { puzzle: FormulaCollection; formula: PuzzleFormula; size?: number; palette?: Palette; label?: string }
 
-function OrtegaDiagram({ formula, size }: Pick<Props, 'formula' | 'size'>) {
+function OrtegaDiagram({ formula, size, palette }: Pick<Props, 'formula' | 'size' | 'palette'>) {
   const prefs = useDevicePrefs();
-  const colors = useMemo(() => diagramColors2({ algs: [formula.alg] }, browsePalette({ set: 'ortega' }, prefs)), [formula.alg, prefs]);
+  const colors = useMemo(() => diagramColors2({ algs: [formula.alg] }, palette ?? browsePalette({ set: 'ortega' }, prefs)), [formula.alg, prefs, palette]);
   return <CaseDiagram2 colors={colors} view={formula.stage.includes('PBL') ? 'both2' : 'top2'} size={size} />;
 }
 
 function SquareDiagram({ formula }: { formula: PuzzleFormula }) {
   const state = useMemo(() => {
-    const setup = formula.setupAlg === undefined ? squareSteps(formula.alg).reverse().map(invertSquareMove) : squareSteps(formula.setupAlg);
+    const setup = squareSteps(puzzleSetup('square1', formula));
     return setup.reduce(squareMove, squareSolved());
   }, [formula]);
   return <SquareShape state={state} move="" fraction={0} staticPreview />;
@@ -73,7 +74,7 @@ function SolidDiagram({ puzzle, formula }: { puzzle: SolidPuzzleId; formula: Puz
 // Long lists (notably Square-1) share an observer; only cards near the viewport build a model snapshot.
 let observer: IntersectionObserver | undefined;
 const waiting = new WeakMap<Element, () => void>();
-function VisibleDiagram({ puzzle, formula, size }: Props) {
+function VisibleDiagram({ puzzle, formula, size, label }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(() => typeof IntersectionObserver === 'undefined');
   useEffect(() => {
@@ -86,7 +87,7 @@ function VisibleDiagram({ puzzle, formula, size }: Props) {
     observer.observe(element);
     return () => { observer?.unobserve(element); waiting.delete(element); };
   }, [visible]);
-  return <div ref={host} className="diagram puzzle-case-diagram" aria-label={`${formula.name}起手图解`} role="img"
+  return <div ref={host} className="diagram puzzle-case-diagram" aria-label={label ?? `${formula.name}起手图解`} role="img"
     style={size === undefined ? undefined : { width: size, height: size }}>
     {visible && (puzzle.id === 'square1' ? <SquareDiagram formula={formula} /> : puzzle.id === 'clock' ? <ClockDiagram alg={formula.alg} />
       : puzzle.id !== 'ortega' && <SolidDiagram key={formula.id} puzzle={puzzle.id} formula={formula} />)}
@@ -94,5 +95,5 @@ function VisibleDiagram({ puzzle, formula, size }: Props) {
 }
 
 export const PuzzleCaseDiagram = memo(function PuzzleCaseDiagram(props: Props) {
-  return props.puzzle.id === 'ortega' ? <OrtegaDiagram formula={props.formula} size={props.size} /> : <VisibleDiagram {...props} />;
+  return props.puzzle.id === 'ortega' ? <OrtegaDiagram formula={props.formula} size={props.size} palette={props.palette} /> : <VisibleDiagram {...props} />;
 });

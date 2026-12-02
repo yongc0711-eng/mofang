@@ -85,7 +85,7 @@ export function colorCandidates(method: 'cfop' | 'roux' | '2x2', pools: Practice
   return candidates;
 }
 export function pickPracticeColors(c: { set: string }, pools: PracticeColorPools, last: PracticeColors | null, rand = Math.random): PracticeColors {
-  const method = ['cll', 'eg1', 'eg2'].includes(c.set) ? '2x2' : isRouxSet(c.set) ? 'roux' : 'cfop';
+  const method = ['cll', 'eg1', 'eg2', 'ortega'].includes(c.set) ? '2x2' : isRouxSet(c.set) ? 'roux' : 'cfop';
   let candidates = colorCandidates(method, pools);
   if (candidates.length > 1 && last) candidates = candidates.filter(c=>!sameColors(c,last));
   const value = rand(), index = Number.isFinite(value) ? Math.min(candidates.length-1, Math.max(0, Math.floor(value*candidates.length))) : 0;

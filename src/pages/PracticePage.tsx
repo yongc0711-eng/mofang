@@ -10,12 +10,15 @@ import { practiceViewFor, viewForPrimary } from '../components/CaseCard';
 import { caseState } from '../lib/cases';
 import { SelfRecognitionOption, PracticeRecognition } from '../components/PracticeRecognition';
 import { getCase, getSet } from '../data';
-import { PRACTICE_SETS, SIZE_NAME, casePath, getPracticeCase, sizeOfSet, type PracticeCase, type PracticeSetId, type PracticeSize } from '../lib/practiceCatalog';
+import { PRACTICE_SETS, SIZE_NAME, casePath, getPracticeCase, parsePracticeSize, sizeOfSet, type PracticeCase, type PracticeSetId, type PracticeSize } from '../lib/practiceCatalog';
+import { PuzzlePicker } from '../components/PuzzlePicker';
 import { PracticeLists } from '../components/PracticeLists';
 import { FourThumbnail } from './FourByFourPage';
+import { PuzzleCaseDiagram } from '../components/PuzzleCaseDiagram';
+import { puzzleSetup } from '../lib/puzzleSetup';
 import { fourSetup } from '../lib/cube4';
 import { ZB_FINISHES, zbChainTarget } from '../lib/zbChain';
-import { diagramColors2, is2x2Set } from '../lib/cases2';
+import { caseState2, diagramColors2, is2x2Set } from '../lib/cases2';
 import { compatiblePracticeSession } from '../lib/practiceRestore';
 import { STICKERS2 } from '../lib/cube2';
 import { sampleTarget2 } from '../lib/practice2';
@@ -81,7 +84,7 @@ interface PracticeFilters {
 
 interface PracticeSelection {
   size: PracticeSize;
-  scopes: Record<PracticeSize, PracticeFilters>;
+  scopes: Partial<Record<PracticeSize, PracticeFilters>>;
 }
 
 interface PracticeScope extends PracticeColorPools, PracticeSelection {
@@ -89,28 +92,33 @@ interface PracticeScope extends PracticeColorPools, PracticeSelection {
 }
 
 const defaultFilters = (): PracticeFilters => ({ sets: [], group: '全部', filter: 'all', picked: [], showPicker: false });
+const emptyScope = defaultFilters();
 
 function selectRequestedSet(selection: PracticeSelection, id: PracticeSetId): PracticeSelection {
   const size = sizeOfSet(id);
-  const { sets } = selection.scopes[size];
+  const { sets } = selection.scopes[size] ?? emptyScope;
   if (sets.length === 1 && sets[0] === id) {
     return size === selection.size ? selection : { ...selection, size };
   }
   return { size, scopes: { ...selection.scopes, [size]: { ...defaultFilters(), sets: [id] } } };
 }
 
-function selectRequestedScope(selection: PracticeSelection, id: PracticeSetId | null, filter: MyCaseFilter | null, size: PracticeSize, chain: boolean): PracticeSelection {
+function selectRequestedScope(selection: PracticeSelection, id: PracticeSetId | null, filter: MyCaseFilter | null, size: PracticeSize | undefined, chain: boolean, stage: string | null): PracticeSelection {
   if (chain) {
     return { size: 3, scopes: { ...selection.scopes, 3: { ...defaultFilters(), sets: ['zbls'], chain: true } } };
   }
-  if (filter) {
+  if (filter && size) {
     const sets = id && sizeOfSet(id) === size ? [id] : [];
     return { size, scopes: { ...selection.scopes, [size]: { ...defaultFilters(), sets, filter } } };
   }
-  if (!id) return selection;
+  if (!id) return size && size !== selection.size ? { ...selection, size } : selection;
+  if (stage && (stage === '全部' || PRACTICE_SETS.find(set => set.id === id)?.cases.some(c => c.group === stage))) {
+    const puzzle = sizeOfSet(id);
+    return { size: puzzle, scopes: { ...selection.scopes, [puzzle]: { ...defaultFilters(), sets: [id], group: stage } } };
+  }
   const next = selectRequestedSet(selection, id);
   const current = next.scopes[next.size];
-  return current.chain ? { ...next, scopes: { ...next.scopes, [next.size]: { ...current, chain: false } } } : next;
+  return current?.chain ? { ...next, scopes: { ...next.scopes, [next.size]: { ...current, chain: false } } } : next;
 }
 
 const IDLE: Timer = { phase: 'ready', elapsedMs: 0, runningSince: null };
@@ -169,10 +177,11 @@ function CasePracticeEntry({ caseId }: { caseId: string }) {
   if (!c) return <div className="page"><p className="empty">找不到这个情形。<Link to="/practice" replace>返回练习</Link></p></div>;
 
   const selected = state?.practiceAlg;
-  const continuation = c.set !== '4x4' && c.continuationAlg && `${c.algs[0]} ${c.continuationAlg}`;
+  const classic = !('formula' in c);
+  const continuation = classic && c.continuationAlg && `${c.algs[0]} ${c.continuationAlg}`;
   const sameCase = saved?.singleCase && saved.question.id === c.id;
-  let alg = sameCase ? saved.question.alg : c.set === '4x4' ? c.formula.alg : primaryAlgOf(c, user);
-  if (c.set !== '4x4' && typeof selected === 'string' && (c.algs.includes(selected) || selected === continuation ||
+  let alg = sameCase ? saved.question.alg : classic ? primaryAlgOf(c, user) : c.formula.alg;
+  if (classic && typeof selected === 'string' && (c.algs.includes(selected) || selected === continuation ||
       (user.cases[c.id]?.customAlgs?.includes(selected) && viewForPrimary(c, selected).algs[0] === selected))) {
     alg = selected;
   }
@@ -192,25 +201,24 @@ function CasePracticeEntry({ caseId }: { caseId: string }) {
 
 function PracticeSettings() {
   const [searchParams] = useSearchParams();
-  const { key: locationKey } = useLocation();
+  const { key: locationKey, state: entryState } = useLocation();
+  const navigate = useNavigate();
   const requestedSet = searchParams.get('set');
   const validRequested = requestedSet && isPracticeSet(requestedSet) ? requestedSet : null;
   const requestChain = validRequested === 'zbls' && searchParams.get('mode') === 'chain';
-  const favorites = searchParams.get('favorites');
+  const favorites = parsePracticeSize(searchParams.get('favorites'));
+  const stage = searchParams.get('group');
   const status = searchParams.get('status');
-  const sizeParam = searchParams.get('size');
-  const requestsFavorites = favorites === '2' || favorites === '3' || favorites === '4';
-  const directFilter = requestsFavorites ? 'favorite'
-    : (sizeParam === '2' || sizeParam === '3' || sizeParam === '4') && (status === 'mastered' || status === 'learning') ? status : null;
-  const directSizeParam = requestsFavorites ? favorites : sizeParam;
-  const directSize = directSizeParam === '2' ? 2 : directSizeParam === '4' ? 4 : 3;
+  const directSize = favorites ?? parsePracticeSize(searchParams.get('size'));
+  const directFilter = favorites ? 'favorite' : directSize && (status === 'mastered' || status === 'learning') ? status : null;
   const requestKey = `practice:entry:${locationKey}`;
   const user = useUserData();
   const prefs = useDevicePrefs();
   const saved = getUi<Partial<PracticeScope & PracticeFilters>>('practice:scope', {});
-  const [selection, setSelection] = useState<PracticeSelection>(() => {
+  const [previousSelection] = useState<PracticeSelection>(() => {
+    if (!saved.scopes && entryState?.practiceSelection) return entryState.practiceSelection;
     const size = saved.size ?? 3;
-    const scopes = { 2: defaultFilters(), 3: defaultFilters(), 4: defaultFilters(), ...saved.scopes };
+    const scopes = { ...saved.scopes };
     // 兼容此前只记一个阶数的内存快照。
     if (!saved.scopes) {
       scopes[size] = {
@@ -219,24 +227,21 @@ function PracticeSettings() {
         picked: saved.picked ?? [], showPicker: saved.showPicker ?? false,
       };
     }
-    const initial = { size, scopes };
-    return getUi(requestKey, false) ? initial : selectRequestedScope(initial, validRequested, directFilter, directSize, requestChain);
+    return { size, scopes };
   });
+  const [selection, setSelection] = useState<PracticeSelection>(() => getUi(requestKey, false) ? previousSelection :
+    selectRequestedScope(previousSelection, validRequested, directFilter, directSize, requestChain, stage));
   // 公式组和「我的」直达只应用一次。详情返回时沿用之后的手动选择。
   useLayoutEffect(() => {
-    if ((!validRequested && !directFilter) || getUi(requestKey, false)) return;
-    setUi(requestKey, true);
-    setSelection(current => selectRequestedScope(current, validRequested, directFilter, directSize, requestChain));
-  }, [requestKey, validRequested, directFilter, directSize, requestChain]);
+    if ((!validRequested && !directSize) || getUi(requestKey, false)) return;
+    setSelection(current => selectRequestedScope(current, validRequested, directFilter, directSize, requestChain, stage));
+  }, [requestKey, validRequested, directFilter, directSize, requestChain, stage]);
   const { size, scopes } = selection;
   const [scopeOpen, setScopeOpen] = useState(false);
   const optionsMotion = useContentReveal<HTMLDivElement>(size);
-  const { sets, group, filter, picked, showPicker } = scopes[size];
+  const { sets, group, filter, picked, showPicker, chain } = scopes[size] ?? emptyScope;
   const [colorPools, setColorPools] = useState(() => initializeColorPools(saved, prefs));
   const { cfopBottoms, rouxBottoms, rouxPairsByBottom, twoByTwoBottoms } = colorPools;
-  useEffect(() => {
-    setUi<PracticeScope>('practice:scope', { size, scopes, cfopBottoms, rouxBottoms, rouxPairsByBottom, twoByTwoBottoms });
-  }, [size, scopes, cfopBottoms, rouxBottoms, rouxPairsByBottom, twoByTwoBottoms]);
   // 有未过期的会话就直接进练习，不先闪设置页。读取时只会清掉无效会话，重复调用是安全的。
   // 同一文档里切路由回来的 running 会话仍在走；重载或冷启动回来的是 paused（见 practiceSession）
   const [restored, setRestored] = useState(restorePractice);
@@ -258,7 +263,7 @@ function PracticeSettings() {
 
   const updateScope = (update: (scope: PracticeFilters) => Partial<PracticeFilters>) => {
     setSelection(current => {
-      const scope = current.scopes[size];
+      const scope = current.scopes[size] ?? emptyScope;
       return { ...current, scopes: { ...current.scopes, [size]: { ...scope, ...update(scope) } } };
     });
   };
@@ -271,9 +276,53 @@ function PracticeSettings() {
   }));
 
   const zbPool = pool.filter(c => c.set === 'zbls');
-  const useChain = !!scopes[size].chain && size === 3 && zbPool.length > 0;
+  const useChain = !!chain && size === 3 && zbPool.length > 0;
+  const targetPool = useChain ? zbPool : pool;
+  const explicitScope = !!(directSize || validRequested);
+  const restoredIds = new Set(restored?.poolIds);
+  // 旧二至四阶入口沿用「先接着练，结束后打开目标范围」。新增的器型、Ortega 和分组入口可立即切换。
+  const collectionEntry = validRequested === 'ortega' || typeof (validRequested ? sizeOfSet(validRequested) : directSize) === 'string' || stage !== null;
+  const collectionSession = explicitScope && restored?.poolIds.every(id => {
+    const item = getPracticeCase(id);
+    return item && 'collection' in item;
+  });
+  const scopeConflict = explicitScope && (collectionEntry || collectionSession) && restored && (restored.singleCase || !!restored.chain !== useChain ||
+    targetPool.length !== restoredIds.size || targetPool.some(c => !restoredIds.has(c.id)));
+
+  const rememberScope = useCallback(() => {
+    setUi<PracticeScope>('practice:scope', { size, scopes, cfopBottoms, rouxBottoms, rouxPairsByBottom, twoByTwoBottoms });
+  }, [size, scopes, cfopBottoms, rouxBottoms, rouxPairsByBottom, twoByTwoBottoms]);
+  useEffect(() => {
+    if (scopeConflict) return;
+    if (explicitScope) setUi(requestKey, true);
+    rememberScope();
+  }, [scopeConflict, explicitScope, requestKey, rememberScope]);
+
+  // 开练后用会话入口承接刷新和详情返回，原链接不再覆盖用户手选的实际范围。
+  useLayoutEffect(() => {
+    if (practicing && explicitScope && !scopeConflict) {
+      navigate('/practice', { replace: true, state: { ...entryState, practiceSelection: selection } });
+    }
+  }, [practicing, explicitScope, scopeConflict, navigate, entryState, selection]);
+
+  if (scopeConflict && restored) {
+    const target = [PRACTICE_SETS.find(s => s.id === validRequested)?.name ?? SIZE_NAME[size],
+      group !== '全部' && group, filter !== 'all' && FILTERS.find(f => f.id === filter)?.label, useChain && 'ZB 连练'].filter(Boolean).join(' · ');
+    return <div className="page">
+      <h1 className="page-title">已有一轮练习</h1>
+      <p>上一轮已完成 {restored.count} 题。要切换到「{target}」吗？</p>
+      <div className="button-row">
+        <Link className="btn" to="/practice" replace onClick={() => setSelection(previousSelection)}>继续原练习</Link>
+        <button type="button" className="btn" onClick={() => {
+          clearSession();
+          setRestored(null);
+          setPracticing(false);
+        }}>结束原练习，切换范围</button>
+      </div>
+    </div>;
+  }
   if (practicing) {
-    const sessionPool = restored ? restored.poolIds.map((id) => getPracticeCase(id)!) : useChain ? zbPool : pool;
+    const sessionPool = restored ? restored.poolIds.map((id) => getPracticeCase(id)!) : targetPool;
     return (
       <Session
         pool={sessionPool}
@@ -309,13 +358,7 @@ function PracticeSettings() {
     <div className="page practice-setup">
       <header className="practice-settings-head">
         <h1 className="page-title">练习</h1>
-        <div className="segmented practice-size" role="group" aria-label="魔方阶数">
-          <span className="seg-thumb" aria-hidden="true" style={{ transform: `translateX(${([3, 2, 4] as const).indexOf(size) * 100}%)` }} />
-          {([3, 2, 4] as const).map(n => <button type="button" key={n} className={size === n ? 'seg-on' : ''} aria-pressed={size === n}
-            onClick={() => setSelection(current => current.size === n ? current : { ...current, size: n })}>
-            {SIZE_NAME[n]}
-          </button>)}
-        </div>
+        <PuzzlePicker context="练习" value={size} onChange={puzzle => setSelection(current => ({ ...current, size: puzzle }))} />
       </header>
 
       <section className="practice-start" aria-labelledby="practice-session-title">
@@ -360,7 +403,7 @@ function PracticeSettings() {
             <div>
               {picked.length > 0 && <p className="practice-field-note">当前按手选情形出题。清空手选后，这里的筛选会生效。</p>}
               {/* 分组只有在单个公式组里才有意义，多个组混在一起时标签太多 */}
-              {sets.length === 1 && groups.length > 1 && (
+              {(sets.length === 1 || availableSets.length === 1) && groups.length > 1 && (
                 <>
                   <h2>分组</h2>
                   <div className="chips wrap" role="group" aria-label="按分组筛选">
@@ -392,7 +435,7 @@ function PracticeSettings() {
             }} />
         </section>
         <SelfRecognitionOption />
-        {size !== 4 && <PracticeColorsDialog key={size} size={size} colorPools={colorPools} onChange={setColorPools} />}
+        {(size === 2 || size === 3) && <PracticeColorsDialog key={size} size={size} colorPools={colorPools} onChange={setColorPools} />}
       </div>
     </div>
   );
@@ -425,7 +468,7 @@ function Session({
     if (!restore || !base) return null;
     // Keep the stored string and timer, including legacy sessions with unknown original bottom.
     const { alg, prepared } = restore.question;
-    if (base.set === '4x4' || alg === base.algs[0]) {
+    if ('formula' in base || alg === base.algs[0]) {
       return { c: base, alg, scramble: restore.question.scramble, prepared, secondId: restore.chain?.secondId, fromSession: true };
     }
     if (restore.singleCase) return { c: viewForPrimary(base, alg), alg, scramble: restore.question.scramble, prepared, fromSession: true };
@@ -438,7 +481,7 @@ function Session({
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     if (!requested || requested.fromSession) return;
-    if (requested.c.set === '4x4') { setReadyQuestion(requested); return; }
+    if ('formula' in requested.c && requested.c.set !== 'ortega') { setReadyQuestion(requested); return; }
     const controller = new AbortController();
     setReadyQuestion(null);
     setPreparationError('');
@@ -446,10 +489,9 @@ function Session({
     const colors = requested.colors;
     if (!colors) { setPreparationError('题目缺少配色快照'); return; }
     try {
-      const sample = requested.secondId
-        ? { state: zbChainTarget(requested.c, getCase(requested.secondId)!), auf: '' }
-        : is2x2Set(requested.c.set)
-        ? { state: sampleTarget2(requested.c), auf: '', variation: 0 }
+      const sample = 'collection' in requested.c ? { state: caseState2({ algs: [requested.c.formula.alg] }), auf: '' }
+        : requested.secondId ? { state: zbChainTarget(requested.c, getCase(requested.secondId)!), auf: '' }
+        : is2x2Set(requested.c.set) ? { state: sampleTarget2(requested.c), auf: '', variation: 0 }
         : singleAlg ? { state: caseState(requested.c), auf: '' } : sampleTarget(requested.c, requested.scramble);
       void prepareSetup(sample.state, colors, controller.signal).then((prepared) => {
         if (!controller.signal.aborted) {
@@ -518,13 +560,16 @@ function Session({
     setReadyQuestion(null);
     setShowDiagram(false);
     setTimer(IDLE);
-    if (c.set === '4x4') {
-      setQuestion({ c, alg: c.formula.alg, scramble: fourSetup(c.formula.alg) });
+    if ('formula' in c && c.set !== 'ortega') {
+      const scramble = c.set === '4x4' ? fourSetup(c.formula.alg) : puzzleSetup(c.set, c.formula);
+      setQuestion({ c, alg: c.formula.alg, scramble });
       return;
     }
     const colors = pickPracticeColors(c, colorPools, lastColors.current);
     lastColors.current = colors;
-    if (chain) {
+    if ('collection' in c) {
+      setQuestion({ c, alg: c.formula.alg, scramble: '', colors });
+    } else if (chain) {
       const second = pickCase(ZB_FINISHES, userRef.current, null)!;
       setQuestion({ c, alg: c.algs[0], scramble: '', colors, secondId: second.id });
     } else if (singleAlg) {
@@ -703,12 +748,24 @@ function Session({
   const palette = colors ? paletteFor(colors) : undefined;
   const bottom = prepared?.version === 1 ? prepared.bottom : colors ? colorBottom(colors) : question.bottom ?? prefs.bottomColor;
   const four = c.set === '4x4';
-  const set = four ? { name: '四阶降阶法', view: 'iso' as const } : getSet(c.set)!;
+  const collection = 'collection' in c;
+  const classic = !('formula' in c);
+  const set = classic ? getSet(c.set)! : { name: four ? '四阶降阶法' : c.collection.name, view: 'iso' as const };
   const second = question.secondId ? getCase(question.secondId) : undefined;
   const secondStage = !!second && splitMs !== null && phase !== 'done';
   const conceal = (prefs.selfRecognition || !!second) && phase !== 'done';
-  const instructions = four ? '从已还原的四阶开始，黄顶绿前，按上面的转法摆出情形。' : !prepared ? setupText(bottom)
-    : conceal ? practiceInstructions(prepared, true) : practiceInstructions(prepared);
+  function setupInstructions() {
+    if (prepared) return conceal ? practiceInstructions(prepared, true) : practiceInstructions(prepared);
+    if (four) return '从已还原的四阶开始，黄顶绿前，按上面的转法摆出情形。';
+    if (!collection) return setupText(bottom);
+    if (c.set === 'clock') return '双面归十二点，正面朝自己，从左到右做打乱。' +
+      (conceal && !showDiagram ? '做完后选择销位开始。' : '做完后按图设置正面的四个销。');
+    if (c.set === 'square1') return '从方形还原态开始。括号内依次转上、下层，斜线表示切半圈。';
+    if (c.set === '5x5x5' || c.set === '6x6x6' || c.set === '7x7x7' || c.set === 'skewb') {
+      return '从还原态开始，黄顶绿前，从左到右做打乱。';
+    }
+    return '从已还原的' + c.collection.name + '开始，按公式演示的持法从左到右做打乱。';
+  }
   const fullEolr = c.set === 'eolr' && c.continuationAlg && singleAlg === `${getCase(c.id)!.algs[0]} ${c.continuationAlg}`;
   const stats = timeStats(c.id, user);
   const hint =
@@ -722,7 +779,7 @@ function Session({
   const padHint = pressing ? (phase === 'done' ? '松开下一题' : '松开开始') : hint;
 
   return (
-    <div className="practice practice-session" data-phase={phase} data-size={sizeOfSet(c.set)}>
+    <div className="practice practice-session" data-phase={phase} data-size={sizeOfSet(c.set)} data-collection={collection || undefined}>
       <div className="practice-bar">
         <button type="button" className="back" onClick={finish} aria-label="‹ 结束">
           <AppIcon name="chevron-left" size={15} />结束
@@ -777,7 +834,8 @@ function Session({
         {conceal && <button className="chip session-diagram-toggle" type="button" aria-expanded={showDiagram}
           onClick={() => setShowDiagram(!showDiagram)}>{showDiagram ? '收起图解' : '核对图解'}</button>}
         {(!conceal || showDiagram) && <div className="practice-case motion-reveal">
-          {four ? <FourThumbnail formula={c.formula} /> : secondStage && second
+          {collection ? <PuzzleCaseDiagram puzzle={c.collection} formula={c.formula} palette={palette} label={conceal ? '本题起手图解' : undefined} /> :
+            four ? <FourThumbnail formula={c.formula} /> : secondStage && second
             ? <CaseDiagram c={second} view="top" palette={palette} />
             : <PracticeQuestionDiagram c={c} set={set} bottom={bottom} prepared={prepared} phase={phase} palette={palette} />}
           {!conceal && <div className="session-case-name">
@@ -786,11 +844,11 @@ function Session({
           </div>}
         </div>}
         {!secondStage && <div className="practice-scramble">
-          {!four && !prepared && <span className="muted small">旧版会话：原底色未知，以下是旧版参考说明与图解；保留原题及计时，新题使用求解器。</span>}
+          {classic && !prepared && <span className="muted small">旧版会话：原底色未知，以下是旧版参考说明与图解；保留原题及计时，新题使用求解器。</span>}
           <span className="session-field-label">摆出情形（setup）</span>
-          {scramble ? <AlgText text={scramble} /> : <code className="alg">{scramble || '（已还原）'}</code>}
-          <span className="muted small">{instructions}</span>
-          {!four && !conceal && !is2x2Set(c.set) && <details className="practice-recognition session-source">
+          {scramble ? <AlgText text={scramble} puzzleNotation={collection} /> : <code className="alg">{scramble || '（已还原）'}</code>}
+          <span className="muted small">{setupInstructions()}</span>
+          {classic && !conceal && !is2x2Set(c.set) && <details className="practice-recognition session-source">
             <summary>打乱来源</summary>
             <p className="muted small">{prepared ? '训练打乱由目标状态求解生成；图解显示本题实际终态，不是 WCA 随机打乱。' : '定点练习的 setup 是这条公式的逆，用来精确摆出情形；WCA 4b3 的随机打乱用于比赛，不能瞄准某个情形。'}</p>
           </details>}
@@ -811,29 +869,29 @@ function Session({
           <div className="practice-result">
             <p>
               <span className="muted small">{second ? c.name : '公式'}</span>
-              <AlgText text={alg} />
+              <AlgText text={alg} puzzleNotation={collection} />
             </p>
             {second && splitMs !== null && <div className="chain-result">
               <p><span className="muted small">{second.name}</span><AlgText text={second.algs[0]} /></p>
               <p>首段 {formatTime(splitMs)} 秒 · 顶层 {formatTime(Math.max(0, timer.elapsedMs - splitMs))} 秒 · 总用时 {formatTime(timer.elapsedMs)} 秒</p>
-              <Link className="link-btn" to={casePath(second)}>查看顶层公式</Link>
+              <Link className="link-btn" to={casePath(second)} state={{ fromPracticeResult: true }}>查看顶层公式</Link>
             </div>}
             {stats && !second && (
               <p className="muted small">
                 最近 {stats.count} 次：平均 {formatTime(stats.avg)} 秒 · 最快 {formatTime(stats.best)} 秒
               </p>
             )}
-            {!four && prepared?.version === 3 && palette && (
+            {classic && prepared?.version === 3 && palette && (
               <details className="practice-recognition">
                 <summary>识别提示</summary>
                 <Recognition2 c={c} palette={palette} showHeading={false} />
               </details>
             )}
-            {!four && prefs.selfRecognition && !is2x2Set(c.set) &&
+            {classic && prefs.selfRecognition && !is2x2Set(c.set) &&
               <PracticeRecognition c={c} palette={palette ?? bottomPalette(bottom)} />}
             <div className="practice-result-actions">
               <button type="button" className="link-btn" onClick={retryQuestion}><AppIcon name="undo" size={15} />再练这题</button>
-              <Link className="link-btn" to={casePath(c)}>
+              <Link className="link-btn" to={casePath(c)} state={{ fromPracticeResult: true }}>
                 查看详情<AppIcon name="chevron-right" size={14} />
               </Link>
             </div>
