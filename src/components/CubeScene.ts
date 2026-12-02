@@ -120,7 +120,7 @@ export class CubeScene {
     this.maskMat = new MeshStandardMaterial({ color: new Color('#8d9098'), roughness: 0.6 });
     // 内壳和芯：平时只在细缝里露出一条细线，转动时才看到内部。
     // 内面不用彩色，否则颜色会从缝里透出来，干扰看情形
-    const inner = new MeshStandardMaterial({ color: new Color('#2c2e33'), roughness: 0.7 });
+    const inner = new MeshStandardMaterial({ color: new Color(css.getPropertyValue('--puzzle-core').trim()), roughness: 0.7 });
     // 所有小块共用一份几何体。分段数定得低，整颗约 1.5 万个三角形，手机也轻松
     const body = new RoundedBoxGeometry(0.994, 0.994, 0.994, 3, 0.1);
     // 把法线向外掰一点：面看起来微微鼓起，高光才有柔和的渐变，不会是一整片平色

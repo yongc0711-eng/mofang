@@ -1,0 +1,7 @@
+.play-page .puzzle-trial {
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;
+  gap: 8px;
+}
+.puzzle-trial > .sandbox-layout { flex: 1; }

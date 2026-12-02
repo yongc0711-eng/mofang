@@ -2,15 +2,16 @@ import { useContentReveal } from '../lib/useContentReveal';
 import { FormulaColors } from '../components/FormulaColors';
 import { browsePalette } from '../lib/colorScheme';
 import { useMemo } from 'react';
-import { Link, useLocation } from 'react-router-dom';
-import { COLLECTION_CASES, FORMULA_COLLECTIONS } from '../data/formulaCollections';
+import { useLocation } from 'react-router-dom';
+import { collectionCaseId, COLLECTION_CASES, FORMULA_COLLECTIONS } from '../data/formulaCollections';
 import type { FormulaCollection } from '../data/formulaCollections';
 import type { PuzzleFormula } from '../data/puzzleCatalog';
 import { PuzzleFormulaLink } from '../components/PuzzleFormulaLink';
+import { PuzzleCaseDiagram } from '../components/PuzzleCaseDiagram';
 import { FOUR_FORMULAS } from '../data/fourByFour';
 import { FourFormulaLink, FourThumbnail } from './FourByFourPage';
 import { useUiValue } from '../lib/uiState';
-import { HomeMethodDeck } from '../components/HomeMethodDeck';
+import { HomeMethodDeck, type HomeDeckItem } from '../components/HomeMethodDeck';
 import { CaseDiagram } from '../components/CaseDiagram';
 import { CaseDiagram2 } from '../components/CaseDiagram2';
 import { viewForPrimary } from '../components/CaseCard';
@@ -59,6 +60,19 @@ const TWO_BY_TWO_SUMMARY: Partial<Record<SetId, string>> = {
   eg2: '底面完成 · 无底层同色边',
 };
 
+type PuzzleDeckId = '2x2' | 'big-cubes' | 'side-events';
+const PUZZLE_DECKS = {
+  ortega: { method: '2x2', description: '二阶面先法：先拼一面，定向顶面，再同时排列两层。' },
+  '5x5x5': { method: 'big-cubes', description: '配棱 · 末两中心 · 末两棱' },
+  '6x6x6': { method: 'big-cubes', description: '拼中心 · 配棱 · 奇偶处理' },
+  '7x7x7': { method: 'big-cubes', description: '拼中心 · 翼棱配对' },
+  pyraminx: { method: 'side-events', description: '尖角 · 首层 · 末三棱与末四棱' },
+  skewb: { method: 'side-events', description: 'Sarah 入门法 · 末层角与中心' },
+  megaminx: { method: 'side-events', description: '分层还原 · 末层定向与排列' },
+  square1: { method: 'side-events', description: '回方 · 角棱分层与排列' },
+  clock: { method: 'side-events', description: '拨销 · 转轮 · 双面归零' },
+} satisfies Record<FormulaCollection['id'], { method: PuzzleDeckId; description: string }>;
+
 function ExtraSearchList({ items, memoryKey }: { items: { puzzle: FormulaCollection; formula: PuzzleFormula }[]; memoryKey: string }) {
   const [limit, setLimit] = useUiValue(memoryKey, 36);
   return <>
@@ -102,8 +116,20 @@ export function HomePage() {
   const fourMastered = FOUR_FORMULAS.filter(c => statusOf(c, user) === 'mastered').length;
   const mastered = ALL_CASES.filter((c) => statusOf(c, user) === 'mastered').length + fourMastered
     + COLLECTION_CASES.filter(c => statusOf(c, user) === 'mastered').length;
+  function collectionItems(method: PuzzleDeckId): HomeDeckItem[] {
+    return FORMULA_COLLECTIONS.filter(puzzle => PUZZLE_DECKS[puzzle.id].method === method).map(puzzle => ({
+      id: puzzle.id,
+      to: `/set/puzzle/${puzzle.id}`,
+      name: puzzle.id === 'ortega' ? 'Ortega' : puzzle.name,
+      description: PUZZLE_DECKS[puzzle.id].description,
+      summary: puzzle.id === 'ortega' ? '顶面定向 · 两层排列' : undefined,
+      total: puzzle.formulas.length,
+      done: puzzle.formulas.filter(formula => statusOf({ id: collectionCaseId(puzzle, formula) }, user) === 'mastered').length,
+      diagram: <PuzzleCaseDiagram puzzle={puzzle} formula={puzzle.formulas[0]} />,
+    }));
+  }
   const renderDeck = (method: (typeof METHODS)[number]) => {
-    const items = SETS.filter((set) => set.method === method.id).map((set) => {
+    const items: HomeDeckItem[] = SETS.filter((set) => set.method === method.id).map((set) => {
       const cover = getCase(COVER[set.id]) ?? set.cases[0];
       const view = viewForPrimary(cover, primaryAlgOf(cover, user));
       return {
@@ -115,6 +141,7 @@ export function HomePage() {
           : <CaseDiagram c={view} view={set.view === 'lse' ? 'top' : set.view} palette={browsePalette(cover, prefs)} />,
       };
     });
+    if (method.id === '2x2') items.push(...collectionItems('2x2'));
     return <HomeMethodDeck key={method.id} method={method.id} name={method.id === 'roux' ? '桥式' : method.name} items={items} />;
   };
   return (
@@ -166,14 +193,9 @@ export function HomePage() {
             id: '4x4', name: '降阶法', description: '拼中心 · 配棱 · 顶层特殊', total: FOUR_FORMULAS.length, done: fourMastered,
             diagram: <div className="diagram"><FourThumbnail formula={FOUR_FORMULAS[0]} /></div>,
           }]} />
+          <HomeMethodDeck method="big-cubes" name="高阶" items={collectionItems('big-cubes')} />
+          <HomeMethodDeck method="side-events" name="异形" items={collectionItems('side-events')} />
         </div>
-      </section>
-      <section className="puzzle-library" aria-labelledby="puzzle-library-title">
-        <h2 id="puzzle-library-title">更多器型与解法</h2>
-        <div className="puzzle-directory">{FORMULA_COLLECTIONS.map(puzzle =>
-          <Link key={puzzle.id} to={`/set/puzzle/${puzzle.id}`}>
-            <span><strong>{puzzle.name}</strong><small>{puzzle.formulas.length} 条公式</small></span><span aria-hidden="true">›</span>
-          </Link>)}</div>
       </section>
     </div>
   );

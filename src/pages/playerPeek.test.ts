@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import casePageSource from './CasePage.tsx?raw';
 import playerSource from '../components/CubePlayer.tsx?raw';
+import transportSource from '../components/PlaybackTransport.tsx?raw';
+import puzzleControls from '../components/PuzzlePlaybackControls.tsx?raw';
 
 // vitest 里 styles.css?raw 是空串，和 caseInput.test.ts 一样用 node:fs，本地声明这一个 API
 const fsModule: string = 'node:fs';
@@ -42,9 +44,14 @@ describe('T48 详情页首屏：提示条与浮层按钮（CasePage）', () => {
     expect(casePageSource.match(/只看相关的块\s*</g)).toHaveLength(1);
   });
   it('速度按钮仍在 CubePlayer 里（只用 CSS 浮到画面角落），播放逻辑没改：标记里还是原来的 5 个控制按钮和 4 档速度', () => {
-    expect(playerSource).toContain('const SPEEDS = [0.5, 1, 1.5, 2];');
-    expect(playerSource).toContain('aria-label="播放速度"');
-    expect(playerSource.match(/className="ctl/g)).toHaveLength(5);
+    for (const source of [playerSource, puzzleControls]) {
+      expect(source).toContain('<PlaybackButtons');
+      expect(source).toContain('<PlaybackSpeed');
+      expect(source).toContain('<PlaybackTrack');
+    }
+    expect(transportSource).toContain('const SPEEDS = [0.5, 1, 1.5, 2];');
+    expect(transportSource).toContain('aria-label="播放速度"');
+    expect(transportSource.match(/className="ctl/g)).toHaveLength(5);
   });
 });
 

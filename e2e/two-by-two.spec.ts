@@ -35,9 +35,10 @@ test('二阶：首页入口展开，三组各 42 条列表无横滚', async ({ p
 
   const deck2x2 = page.locator('.home-method-deck[data-method="2x2"]');
   await expect(deck2x2).toBeVisible();
-  await expect(deck2x2.locator('.home-deck-cover')).toContainText('3 组 · 126 个情形');
+  await expect(deck2x2.locator('.home-deck-cover')).toContainText('4 组 · 138 个情形');
   await deck2x2.getByRole('button', { name: '二阶，展开全部分组', exact: true }).click();
-  await expect(deck2x2.locator('.set-card')).toHaveCount(3);
+  await expect(deck2x2.locator('.set-card')).toHaveCount(4);
+  await expect(deck2x2.locator('a[href="#/set/puzzle/ortega"]')).toContainText('已掌握 0 / 12');
 
   let totalCases = 0;
   for (const fixture of FIXTURES) {

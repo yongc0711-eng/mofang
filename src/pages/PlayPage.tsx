@@ -2,6 +2,7 @@ import { CubeSandbox } from '../components/CubeSandbox';
 import { useState } from 'react';
 import { PUZZLES, type PuzzleFormula, type PuzzleId } from '../data/puzzleCatalog';
 import { PuzzleViewer } from '../components/PuzzleViewer';
+import './puzzleTrial.css';
 
 interface PlayPageProps {
   puzzle?: PuzzleId;
@@ -30,7 +31,6 @@ export function PlayPage({ puzzle, initialSize = 3, startFormula, onPuzzleChange
       </div>
     </header>
     {puzzle ? <div className="puzzle-trial">
-      <h2>{PUZZLES.find(item => item.id === puzzle)?.name}</h2>
       {startFormula && <p className="small muted">公式起手 · {startFormula.name}</p>}
       <PuzzleViewer puzzle={puzzle} trialAlg={startFormula?.alg} setupAlg={startFormula?.setupAlg} />
     </div> : <CubeSandbox size={size} />}

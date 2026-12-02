@@ -1,6 +1,6 @@
 import { test, expect, type Locator, type Page } from '@playwright/test';
 
-const deck = (page: Page, method: 'cfop' | 'roux' | '2x2' | '4x4') => page.locator(`.home-method-deck[data-method="${method}"]`);
+const deck = (page: Page, method: 'cfop' | 'roux' | '2x2' | '4x4' | 'big-cubes' | 'side-events') => page.locator(`.home-method-deck[data-method="${method}"]`);
 const front = (method: Locator) => method.locator('.home-deck-card[aria-hidden="false"]:not([hidden])');
 const idle = (method: Locator) => expect(method).toHaveAttribute('data-motion', 'idle');
 const expand = (method: Locator) => method.getByRole('button', { name: /展开全部分组$/ });
@@ -47,12 +47,12 @@ async function pauseKeyboardFlip(page: Page, method: Locator, time: number) {
   await expect(method).toHaveAttribute('data-motion', 'flip');
 }
 
-test('三卡堆：浅深色纯文字封面、卡内展开、十四入口与搜索行配色', async ({ page }) => {
+test('六个卡堆：浅深色纯文字封面、卡内展开、全部二十四个入口与搜索行配色', async ({ page }) => {
   const width = page.viewportSize()!.width;
   for (const colorScheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme });await page.goto('/');
     await expect(page.getByRole('heading', { name: '公式库', exact: true })).toHaveCount(1);
-    await expect(page.locator('.home-decks .home-method-deck')).toHaveCount(4);
+    await expect(page.locator('.home-decks .home-method-deck')).toHaveCount(6);
     const two = (await front(deck(page, '2x2')).boundingBox())!;
     const cfop = (await front(deck(page, 'cfop')).boundingBox())!;
     const roux = (await front(deck(page, 'roux')).boundingBox())!;
@@ -66,10 +66,12 @@ test('三卡堆：浅深色纯文字封面、卡内展开、十四入口与搜�
     await expect(deck(page, 'cfop').locator('.home-deck-eyebrow')).toHaveText('三阶');
     await expect(deck(page, 'roux').locator('.home-deck-eyebrow')).toHaveText('三阶');
     await expect(deck(page, '4x4').locator('.home-deck-eyebrow')).toHaveText('4×4');
-    await expect(page.locator('.home-method-deck')).toHaveCount(4);
+    await expect(deck(page, 'big-cubes').locator('.home-deck-eyebrow')).toHaveText('5–7 阶');
+    await expect(deck(page, 'side-events').locator('.home-deck-eyebrow')).toHaveText('WCA');
+    await expect(page.locator('.home-method-deck')).toHaveCount(6);
     await expect(page.locator('.home-deck-cover .diagram')).toHaveCount(0);
-    await expect(page.locator('.set-card')).toHaveCount(15);
-    await expect(page.locator('.set-card .diagram')).toHaveCount(15);
+    await expect(page.locator('.set-card')).toHaveCount(24);
+    await expect(page.locator('.set-card .diagram')).toHaveCount(24);
     const nav = (await page.locator('.nav').boundingBox())!;
     for (const method of [deck(page, '2x2'), deck(page, 'cfop'), deck(page, 'roux'), deck(page, '4x4')]) {
       await expect(method).toHaveAttribute('data-index', '0');
@@ -87,9 +89,15 @@ test('三卡堆：浅深色纯文字封面、卡内展开、十四入口与搜�
     expect(paletteBox.y).toBe(search.y);expect(paletteBox.x).toBeGreaterThan(search.x + search.width);
     await noOverflow(page);
     await page.screenshot({ path: `ui-review.local/home-decks/after-${width}-${colorScheme}.png` });
-    for (const method of [deck(page, 'cfop'), deck(page, 'roux'), deck(page, '2x2'), deck(page, '4x4')]) await expand(method).click();
-    await expect(page.locator('.set-card').filter({ visible: true })).toHaveCount(15);
-    expect(await page.locator('.set-card').evaluateAll(links => links.map(link => link.getAttribute('href')))).toEqual(['#/set/cll', '#/set/eg1', '#/set/eg2', '#/set/f2l', '#/set/oll', '#/set/pll', '#/set/coll', '#/set/wv', '#/set/zbls', '#/set/zbll', '#/set/cmll', '#/set/lse', '#/set/sbls', '#/set/eolr', '#/set/4x4']);
+    for (const method of ['cfop', 'roux', '2x2', '4x4', 'big-cubes', 'side-events'] as const) await expand(deck(page, method)).click();
+    await expect(page.locator('.set-card').filter({ visible: true })).toHaveCount(24);
+    expect(await page.locator('.set-card').evaluateAll(links => links.map(link => link.getAttribute('href')))).toEqual([
+      '#/set/cll', '#/set/eg1', '#/set/eg2', '#/set/puzzle/ortega',
+      '#/set/f2l', '#/set/oll', '#/set/pll', '#/set/coll', '#/set/wv', '#/set/zbls', '#/set/zbll',
+      '#/set/cmll', '#/set/lse', '#/set/sbls', '#/set/eolr', '#/set/4x4',
+      '#/set/puzzle/5x5x5', '#/set/puzzle/6x6x6', '#/set/puzzle/7x7x7',
+      '#/set/puzzle/pyraminx', '#/set/puzzle/skewb', '#/set/puzzle/megaminx', '#/set/puzzle/square1', '#/set/puzzle/clock',
+    ]);
     for (const link of await page.locator('.set-card').all()) {
       await link.evaluate(el => el.scrollIntoView({ block: 'center' }));
       const box = (await link.boundingBox())!,bottomNav = (await page.locator('.nav').boundingBox())!;
@@ -137,7 +145,7 @@ test('首页搜索、真实进度和方法配色继续工作，宽屏无溢出',
   expect(await pll.innerHTML()).toBe(beforeCfop);expect(await cmll.innerHTML()).not.toBe(beforeRoux);
   const query = page.getByRole('searchbox', { name: '搜索公式' });await query.fill('pll-t');
   await expect(page.locator('.home-results .case-card[href="#/case/pll-t"]')).toBeVisible();
-  await expect(page.locator('.home-results')).toContainText('找到');await expect(page.locator('.home-method-deck')).toHaveCount(4);
+  await expect(page.locator('.home-results')).toContainText('找到');await expect(page.locator('.home-method-deck')).toHaveCount(6);
   await query.fill('不存在的情形xyz123');await expect(page.locator('.home-results')).toContainText('没有匹配的公式');
   await query.fill('');await expect(page.locator('.home-results')).toHaveCount(0);await noOverflow(page);
   await page.setViewportSize({ width: 1280, height: 900 });
@@ -159,6 +167,28 @@ test('首页搜索、真实进度和方法配色继续工作，宽屏无溢出',
 
 test.describe('正常动效与触屏', () => {
   test.use({ reducedMotion: 'no-preference' });
+  test('高阶与异形可横滑开组，返回保留位置，进度使用对应器型的记录', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('mofang.user.v1', JSON.stringify({
+      version: 1, cases: { 'pyraminx:pyra-tip': { status: 'mastered' } },
+    })));
+    await page.goto('/');
+    for (const [method, id, progress] of [
+      ['big-cubes', '5x5x5', '已掌握 0 / 35'], ['side-events', 'pyraminx', '已掌握 1 / 38'],
+    ] as const) {
+      const pile = deck(page, method);
+      await swipe(page, pile);
+      await expect(pile).toHaveAttribute('data-index', '1');
+      const card = front(pile).getByRole('link');
+      await expect(card).toHaveAttribute('href', `#/set/puzzle/${id}`);
+      await expect(card).toContainText(progress);
+      await card.tap();
+      await expect(page).toHaveURL(new RegExp(`#/set/puzzle/${id}$`));
+      await page.goBack();
+      await expect(pile).toHaveAttribute('data-index', '1');
+      await expect(pile).toHaveAttribute('data-expanded', 'false');
+    }
+    await noOverflow(page);
+  });
   test('从封面、分组或展开按钮上下滑动可滚页，斜滑按主方向响应', async ({ page }) => {
     for (const [index, target, dx, dy] of [
       [0, '.home-deck-cover-body', 0, -84],

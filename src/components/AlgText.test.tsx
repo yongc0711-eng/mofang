@@ -35,4 +35,15 @@ describe('AlgText 记号排版', () => {
     const html = renderToStaticMarkup(createElement('span', null, formatAlgToken('+')));
     expect(stripTags(html)).toBe('+');
   });
+
+  it.each([
+    { text: '(-4, -2) / (2,1)', turns: 3 },
+    { text: "BR' R++ D--", turns: 3 },
+    { text: 'UL2+ y2 ALL4-', turns: 3 },
+    { text: "3Rw 2R2 3Rw'", turns: 3 },
+  ])('异形与高阶的每个转法完整换行和复制：$text', ({ text, turns }) => {
+    const html = renderToStaticMarkup(createElement(AlgText, { text, puzzleNotation: true }));
+    expect(html.match(/class="alg-turn"/g)).toHaveLength(turns);
+    expect(stripTags(html)).toBe(text);
+  });
 });

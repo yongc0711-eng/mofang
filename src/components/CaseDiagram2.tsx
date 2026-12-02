@@ -140,19 +140,21 @@ export function BottomView2({ colors, label }: { colors: (Face | null)[]; label?
 export const CaseDiagram2 = memo(function CaseDiagram2({
   colors,
   view,
+  size,
 }: {
   colors: (Face | null)[];
   view: 'top2' | 'both2';
+  size?: number;
 }) {
   if (view === 'top2') {
     return (
-      <div className="diagram" data-view={view}>
+      <div className="diagram" data-view={view} style={size === undefined ? undefined : { width: size }}>
         <figure className="diagram-face"><TopView2 colors={colors} label="顶视图" /><figcaption>顶视</figcaption></figure>
       </div>
     );
   }
   return (
-    <div className="diagram" data-view={view}>
+    <div className="diagram" data-view={view} style={size === undefined ? undefined : { width: size }}>
       <figure className="diagram-face"><TopView2 colors={colors} label="顶视图" /><figcaption>顶视</figcaption></figure>
       <figure className="diagram-face"><BottomView2 colors={colors} label="底视图" /><figcaption>底视</figcaption></figure>
     </div>

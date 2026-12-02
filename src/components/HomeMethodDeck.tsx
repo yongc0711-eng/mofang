@@ -1,10 +1,14 @@
 import { type CSSProperties, type PointerEvent, type ReactNode, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { getUi, setUi } from '../lib/uiState';
-import { type MethodId, type SetId } from '../types';
+import type { FormulaCollection } from '../data/formulaCollections';
+import type { MethodId, SetId } from '../types';
+
+type DeckMethod = MethodId | '4x4' | 'big-cubes' | 'side-events';
 
 export interface HomeDeckItem {
-  id: SetId | '4x4';
+  id: SetId | '4x4' | FormulaCollection['id'];
+  to?: string;
   name: string;
   description: string;
   summary?: string;
@@ -23,11 +27,13 @@ interface Flip { old: number; before: string[]; token: number; keyboard: boolean
 const DURATION = 220;
 const easing = 'cubic-bezier(.2,.7,.2,1)';
 const slideEasing = 'cubic-bezier(.22,.5,.36,1)';
-const SIZE_BADGE: Record<MethodId | '4x4', string> = {
+const SIZE_BADGE: Record<DeckMethod, string> = {
   '2x2': '2×2',
   cfop: '三阶',
   roux: '三阶',
   '4x4': '4×4',
+  'big-cubes': '5–7 阶',
+  'side-events': 'WCA',
 };
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const stackTransform = (depth: number) => `translateY(${-depth * 6}px) scale(${1 - depth * .03})`;
@@ -43,7 +49,7 @@ function Chevron({ up = false }: { up?: boolean }) {
 }
 
 /** 首页专用卡堆。只保存内存中的位置；实际入口仍是原来的 router Link。 */
-export function HomeMethodDeck({ method, name, items }: { method: MethodId | '4x4'; name: string; items: HomeDeckItem[] }) {
+export function HomeMethodDeck({ method, name, items }: { method: DeckMethod; name: string; items: HomeDeckItem[] }) {
   const key = `home-deck:${method}`;
   const count = items.length + 1;
   const [view, setView] = useState<DeckView>(() => {
@@ -389,7 +395,7 @@ export function HomeMethodDeck({ method, name, items }: { method: MethodId | '4x
         const available = view.expanded ? !!item : depth === 0;
         const transform = view.expanded && item ? `translateY(calc(${index - 1} * (var(--home-deck-expanded-height) + 8px)))` : stackTransform(depth);
         return <article key={item?.id ?? 'cover'} ref={node => { cards.current[index] = node; }} className={`home-deck-card${item ? '' : ' home-deck-cover'}`} data-cover={!item || undefined} data-set={item?.id} data-depth={view.expanded ? 0 : depth} aria-hidden={!available} inert={!available} hidden={!item && view.expanded && !showExitingCover} style={{ transform, zIndex: view.expanded && motion !== 'layout' ? 1 : 20 - depth }}>
-          {item ? <Link to={`/set/${item.id}`} className="set-card" draggable={view.expanded ? undefined : false}>
+          {item ? <Link to={item.to ?? `/set/${item.id}`} className="set-card" draggable={view.expanded ? undefined : false}>
             <div className="set-body">
               <div className="set-title"><strong>{item.name}</strong><span className="muted small" title={item.summary ? item.description : undefined}>{item.summary ?? item.description}</span></div>
               <span className="muted small">{item.done === undefined ? `${item.total} 条公式` : <>已掌握 {item.done} / {item.total}</>}</span>

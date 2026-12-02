@@ -33,7 +33,8 @@ test('二阶首页：展开和翻卡的简短说明、掌握数与进度都在�
     for (const card of await deck.locator('.set-card').all()) {
       await fitsWithin(card.locator('.set-body'), card);
       await expect(card.locator('.set-title > .small')).toHaveAttribute('title', /二阶/);
-      await expect(card).toContainText('已掌握 0 / 42');
+      const ortega = await card.getAttribute('href') === '#/set/puzzle/ortega';
+      await expect(card).toContainText(ortega ? '已掌握 0 / 12' : '已掌握 0 / 42');
     }
     await deck.scrollIntoViewIfNeeded();
     await screenshot(page, `home-${colorScheme}`);

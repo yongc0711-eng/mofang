@@ -98,3 +98,11 @@ export function clockTimeline(alg: string) {
   }
   return { moves, frames };
 }
+
+/** The teaching view raises the next turn's pins before the wheel moves.
+ * A handoff must preserve these pins as well as both faces' dial readings. */
+export function clockPreparedFrame(timeline: ReturnType<typeof clockTimeline>, step: number): ClockState {
+  const next = timeline.moves[step];
+  const frame = timeline.frames[step];
+  return next?.type === 'turn' ? { ...frame, pins: next.pins } : frame;
+}

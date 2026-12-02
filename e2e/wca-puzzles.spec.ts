@@ -1,13 +1,37 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import type { TwistyPlayer } from 'cubing/twisty';
 import { PUZZLES, type PuzzleId } from '../src/data/puzzleCatalog';
 
 async function modelState(page: Page, puzzle: PuzzleId) {
   if (puzzle === 'clock') return page.locator('.clock-stage [data-hour]').evaluateAll(dials =>
     dials.map(el => el.getAttribute('data-hour')).join(','));
-  if (puzzle === 'square1') return page.locator('[data-shape]').getAttribute('data-shape');
+  if (puzzle === 'square1') return page.locator('.side-model [data-shape]').getAttribute('data-shape');
   return page.locator('twisty-player').evaluate(async el =>
     JSON.stringify((await (el as TwistyPlayer).experimentalModel.currentPattern.get()).patternData));
+}
+
+// A WebGL model can report the right state while a zero-height canvas draws nothing.
+async function visibleModelFraction(stage: Locator) {
+  const png = (await stage.screenshot()).toString('base64');
+  return stage.evaluate(async (_, encoded) => {
+    const image = new Image();
+    image.src = 'data:image/png;base64,' + encoded;
+    await image.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = image.width;
+    canvas.height = image.height;
+    const ctx = canvas.getContext('2d')!;
+    ctx.drawImage(image, 0, 0);
+    const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    const background = ctx.getImageData(8, 8, 1, 1).data;
+    let colored = 0;
+    for (let i = 0; i < data.length; i += 4) {
+      const difference = Math.max(Math.abs(data[i] - background[0]), Math.abs(data[i + 1] - background[1]),
+        Math.abs(data[i + 2] - background[2]));
+      if (difference > 90) colored++;
+    }
+    return colored / (canvas.width * canvas.height);
+  }, png);
 }
 
 for (const puzzle of PUZZLES) {
@@ -15,12 +39,22 @@ for (const puzzle of PUZZLES) {
     const errors: string[] = [];
     page.on('pageerror', error => errors.push(error.message));
     await page.goto('/');
-    await page.locator(`.puzzle-directory a[href="#/set/puzzle/${puzzle.id}"]`).click();
+    const method = ['5x5x5', '6x6x6', '7x7x7'].includes(puzzle.id) ? '高阶' : '异形';
+    const deck = page.getByRole('region', { name: `${method}卡堆`, exact: true });
+    await deck.getByRole('button', { name: `${method}，展开全部分组`, exact: true }).click();
+    const entry = deck.locator(`a[href="#/set/puzzle/${puzzle.id}"]`);
+    await expect(entry).toContainText(`已掌握 0 / ${puzzle.formulas.length}`);
+    await entry.click();
     const links = page.locator('.puzzle-formula-link');
     await expect(links).toHaveCount(puzzle.formulas.length);
+    await expect(links.first().locator('.diagram svg')).toBeVisible();
+    await expect(links.first().locator('.alg')).toHaveText(puzzle.formulas[0].alg);
     await links.first().click();
     const next = page.getByRole('button', { name: '下一步', exact: true });
     await expect(next).toBeEnabled();
+    await expect(page.locator('.player-controls .ctl')).toHaveCount(5);
+    await expect(page.getByRole('group', { name: '播放速度' }).getByRole('button')).toHaveCount(4);
+    await expect.poll(() => visibleModelFraction(page.locator('.player-stage'))).toBeGreaterThan(0.03);
     const initial = await modelState(page, puzzle.id);
     expect(initial).toBeTruthy();
     await next.click();
@@ -31,6 +65,7 @@ for (const puzzle of PUZZLES) {
     const turn = puzzle.id === 'clock' ? page.getByRole('button', { name: '顺时针 +1', exact: true })
       : page.getByRole('button', { name: puzzle.id === 'square1' ? '转动 (1,0)' : '转动 R', exact: true });
     await expect(turn).toBeEnabled();
+    await expect.poll(() => visibleModelFraction(page.locator('.sandbox-stage'))).toBeGreaterThan(0.03);
     await expect.poll(() => modelState(page, puzzle.id)).toBe(initial);
     await turn.click();
     await expect.poll(() => modelState(page, puzzle.id)).not.toBe(initial);
@@ -63,13 +98,14 @@ test('搜索、收藏与学习进度能回到同一条异形公式', async ({ pa
 
 test('SQ-1 按解法阶段查看棱排列，详情返回保留筛选', async ({ page }) => {
   await page.goto('/#/set/puzzle/square1');
-  const stage = page.getByRole('combobox', { name: '解法阶段' });
-  await stage.selectOption('棱块排列 · EP');
+  await page.getByRole('button', { name: '按分组筛选：全部分类' }).click();
+  await page.getByRole('button', { name: '棱块排列 · EP，54 个情形' }).click();
   await expect(page.locator('.puzzle-formula-link')).toHaveCount(54);
   await page.locator('.puzzle-formula-link').first().click();
   await expect(page.getByRole('button', { name: '下一步', exact: true })).toBeEnabled();
   await page.getByRole('button', { name: '‹ 返回', exact: true }).click();
-  await expect(stage).toHaveValue('棱块排列 · EP');
+  await expect(page.getByRole('button', { name: '按分组筛选：棱块排列 · EP' })).toBeVisible();
+  await expect(page.locator('.puzzle-formula-link')).toHaveCount(54);
 });
 
 test('Ortega 全十二式可打开，二阶实物模型与试转匹配', async ({ page }) => {

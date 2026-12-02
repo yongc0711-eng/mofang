@@ -21,6 +21,7 @@
 
 每条链接到它的任务记录。
 
+- [WCA 公式卡片与模型](tasks/wca-card-model-style.md) Ortega、高阶与异形共用首页卡堆、起手图、播放和试转样式。
 - [WCA 器型公式与试转](tasks/wca-puzzles.md) 二至七阶及五种竞速异形均有公式演示和自由试转，附加器型支持从公式起手接手及离线使用。
 - [首页卡堆手势](tasks/horizontal-home-decks.md) 从卡面上下滑动可滚动页面，左滑看下一张、右滑看上一张，二阶、CFOP、桥式和四阶共用这套交互。
 - [T15](tasks/T15.md) LSE 情形名称：4c 的 36 条和 UL/UR 的 46 条都已按置换命名（UL/UR 在提交 58aa5d5）。`T15.md` 目前只记了 4c 那 36 条的规则和新旧名对照，UL/UR 的部分没有单独写文档。

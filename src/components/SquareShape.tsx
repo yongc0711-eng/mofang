@@ -8,7 +8,8 @@ const stepAngle = Math.PI / 6;
 const originAngle = 6.5 * stepAngle;
 const sliceAxis = originAngle + 9 * stepAngle;
 const side = { f: 'var(--cube-f)', b: 'var(--cube-b)', l: 'var(--cube-l)', r: 'var(--cube-r)' };
-const core = 'var(--sticker-edge)';
+const core = 'var(--puzzle-core)';
+const initialView = { yaw: .62, pitch: .56 };
 const mean = (points: Point[]): Point => points.reduce<Point>((sum, p) =>
   [sum[0] + p[0] / points.length, sum[1] + p[1] / points.length, sum[2] + p[2] / points.length], [0, 0, 0]);
 const sub = (a: Point, b: Point): Point => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
@@ -76,8 +77,10 @@ const equator = [0, 1].map(half => {
   return prism(outline, -.32, .32, core, core);
 });
 
-export function SquareShape({ state, move, fraction }: { state: SquareState; move: string; fraction: number }) {
-  const [view, setView] = useState({ yaw: .52, pitch: .48 });
+export function SquareShape({ state, move, fraction, staticPreview = false }: {
+  state: SquareState; move: string; fraction: number; staticPreview?: boolean;
+}) {
+  const [view, setView] = useState(initialView);
   const drag = useRef<{ id: number; x: number; y: number; yaw: number; pitch: number } | null>(null);
   const cy = Math.cos(view.yaw), sy = Math.sin(view.yaw), cp = Math.cos(view.pitch), sp = Math.sin(view.pitch);
   const eye: Point = [sy*cp, sp, cy*cp];
@@ -90,7 +93,10 @@ export function SquareShape({ state, move, fraction }: { state: SquareState; mov
       const centroid = mean(pts), normal = cross(sub(pts[1],pts[0]), sub(pts[2],pts[0]));
       if (dot(normal, sub(centroid, center)) * dot(normal, eye) <= 0) continue;
       const xy = pts.map(([x,y,z]) => `${(cy*x-sy*z)*46},${(sp*(sy*x+cy*z)-cp*y)*46}`).join(' ');
-      faces.push({ xy, depth: dot(centroid, eye), color: face.color });
+      const outward = Math.sign(dot(normal, sub(centroid, center)));
+      const normalY = outward * normal[1] / Math.hypot(...normal);
+      const color = normalY > .85 ? `color-mix(in srgb, ${face.color} 96%, var(--cube-d))` : face.color;
+      faces.push({ xy, depth: dot(centroid, eye), color });
     }
   }
   const [up, down] = move && move !== '/' ? squareAmounts(move) : [0,0];
@@ -114,13 +120,14 @@ export function SquareShape({ state, move, fraction }: { state: SquareState; mov
     setView({ yaw: start.yaw - (e.clientX - start.x) * .012,
       pitch: Math.max(-1.5, Math.min(1.5, start.pitch + (e.clientY - start.y)*.012)) });
   }
-  return <svg viewBox="-98 -91 196 182" className="side-stage-svg" role="img" aria-label="可拖动的 Square-1 立体模型"
-    data-shape={state.wedges.join(',')} onPointerDown={e => {
+  return <svg viewBox="-98 -91 196 182" className={staticPreview ? 'square-case-preview' : 'side-stage-svg'}
+    role="img" aria-label={staticPreview ? 'Square-1 起手图解' : '可拖动的 Square-1 立体模型'}
+    data-shape={state.wedges.join(',')} data-middle-flipped={state.middleFlipped} onPointerDown={staticPreview ? undefined : e => {
       if (!e.isPrimary || e.button !== 0) return;
       e.currentTarget.setPointerCapture(e.pointerId);
       drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY, ...view };
-    }} onPointerMove={orbit} onLostPointerCapture={() => { drag.current = null; }}
-    onDoubleClick={() => setView({ yaw: .52, pitch: .48 })}>
-    {faces.map((face, i) => <polygon key={i} points={face.xy} fill={face.color} stroke="var(--border)" strokeWidth=".8" strokeLinejoin="round" />)}
+    }} onPointerMove={staticPreview ? undefined : orbit} onLostPointerCapture={staticPreview ? undefined : () => { drag.current = null; }}
+    onDoubleClick={staticPreview ? undefined : () => setView(initialView)}>
+    {faces.map((face, i) => <polygon key={i} points={face.xy} fill={face.color} stroke={core} strokeWidth="1.1" strokeLinejoin="round" />)}
   </svg>;
 }

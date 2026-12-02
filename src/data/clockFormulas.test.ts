@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { CLOCK_FORMULAS } from './clockFormulas';
 import {
-  applyClockMove, clockCorners, clockIsSolved, clockTimeline, flipClock, parseClockAlg,
+  applyClockMove, clockCorners, clockIsSolved, clockPreparedFrame, clockTimeline, flipClock, parseClockAlg,
   solvedClock, turnClockWheel,
 } from '../lib/clockPuzzle';
 
@@ -71,6 +71,17 @@ describe('魔表齿轮与 WCA 读谱', () => {
 });
 
 describe('魔表公式的起手与目标', () => {
+  test('接手前准备下一拨的销，翻面前与末帧保留全销压下', () => {
+    const timeline = clockTimeline('UL2+ y2 R1-');
+    expect(timeline.frames.map(frame => frame.pins)).toEqual([0, 0, 0, 0]);
+    const prepared = timeline.frames.map((_, step) => clockPreparedFrame(timeline, step));
+    expect(prepared.map(frame => frame.pins)).toEqual([1, 0, 10, 0]);
+    expect(prepared.map(frame => frame.dials)).toEqual(timeline.frames.map(frame => frame.dials));
+    expect(prepared.map(frame => frame.side)).toEqual([0, 0, 1, 1]);
+    expect(turnClockWheel(prepared[0], 0, 2).dials).toEqual(prepared[1].dials);
+    expect(turnClockWheel(prepared[2], 1, -1).dials).toEqual(prepared[3].dials);
+    expect(timeline.frames.map(frame => frame.pins)).toEqual([0, 0, 0, 0]);
+  });
   for (const entry of CLOCK_FORMULAS) {
     test(entry.name, () => {
       const { moves, frames } = clockTimeline(entry.alg);

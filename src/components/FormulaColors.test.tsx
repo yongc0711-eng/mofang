@@ -16,7 +16,10 @@ import casePage from '../pages/CasePage.tsx?raw';
 import home from '../pages/HomePage.tsx?raw';
 import card from './CaseCard.tsx?raw';
 const ui=vi.hoisted(()=>({open:true}));
-vi.mock('react',async original=>({...await original<typeof import('react')>(),useState:(initial: unknown)=>[typeof initial === 'string' ? initial : ui.open,vi.fn()]}));
+vi.mock('react', async original => {
+  const react = await original<typeof import('react')>();
+  return { ...react, useState: (initial: unknown) => react.useState(typeof initial === 'boolean' ? ui.open : initial) };
+});
 vi.mock('../store/devicePrefs',async original=>{const actual=await original<typeof import('../store/devicePrefs')>();return {...actual,useDevicePrefs:()=>actual.getDevicePrefs()};});
 vi.mock('../store/userStore', async original => ({ ...await original<typeof import('../store/userStore')>(), useUserData: () => ({ version: 1, cases: {} }) }));
 it('CFOP panel has exactly six bottom selectors and no bridge controls',()=>{
@@ -58,6 +61,7 @@ it('home mounts exactly one browse entry before the methods, with no method entr
   ui.open=true;
   expect(html.match(/id="browse-colors"/g)).toHaveLength(1);
   expect(html).toContain('aria-label="浏览配色" aria-haspopup="dialog" aria-expanded="false"');
+  expect(html).not.toContain('NaN');
   expect(html).not.toContain('id="colors-cfop"');expect(html).not.toContain('id="colors-roux"');
   expect(html).not.toContain('role="dialog"');
 });
