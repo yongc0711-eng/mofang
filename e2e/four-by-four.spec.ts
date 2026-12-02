@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { chooseTrialPuzzle } from './trial-picker';
 
 test('四阶列表、搜索与逐步展开图', async ({ page }) => {
   await page.goto('/');
@@ -36,8 +37,7 @@ test('四阶列表、搜索与逐步展开图', async ({ page }) => {
 
 test('四阶试转可单转内层、宽转、撤销并切回三阶', async ({page}) => {
   await page.goto('/#/search');
-  const sizes = page.getByRole('group', {name:'魔方阶数'});
-  await sizes.getByRole('button', {name:'四阶'}).click();
+  await chooseTrialPuzzle(page, '四阶');
   await expect(page.locator('.sandbox-layout[data-size="4"] canvas')).toBeVisible();
   await page.getByRole('button', {name:'切换更多转法'}).click();
   await page.getByRole('button', {name:'转动 2R', exact:true}).click();
@@ -48,6 +48,6 @@ test('四阶试转可单转内层、宽转、撤销并切回三阶', async ({pag
   await expect(page.getByLabel('最近转动')).toHaveText('2R');
   await page.getByRole('button', {name:'复原魔方'}).click();
   await expect(page.locator('.sandbox-history')).toContainText('已转 0 步');
-  await sizes.getByRole('button', {name:'三阶'}).click();
+  await chooseTrialPuzzle(page, '三阶');
   await expect(page.locator('.sandbox-layout[data-size="3"] canvas')).toBeVisible();
 });

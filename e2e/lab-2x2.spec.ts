@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
+import { chooseTrialPuzzle, trialOptions, trialPicker } from './trial-picker';
 
-const sizes = (page: Page) => page.getByRole('group', { name: '魔方阶数', exact: true });
 const turn = (page: Page, key: string) => page.getByRole('button', { name: `转动 ${key}`, exact: true });
 async function expectSameFrame(page: Page, before: Buffer, after: Buffer) {
   const comparison = await page.evaluate(async ([a, b]) => {
@@ -45,7 +45,7 @@ async function fits(page: Page) {
     expect(b.x).toBeGreaterThanOrEqual(16); expect(b.x + b.width).toBeLessThanOrEqual(width - 16);
     if (width < 800) expect(b.y + b.height).toBeLessThanOrEqual(nav.y - 8);
   }
-  for (const button of await page.locator('.play-page button').all()) {
+  for (const button of await page.locator('.play-page').getByRole('button').all()) {
     const b = (await button.boundingBox())!;
     expect(b.width).toBeGreaterThanOrEqual(32); expect(b.height).toBeGreaterThanOrEqual(32);
   }
@@ -57,7 +57,7 @@ async function enterTwoByTwo(page: Page, scheme: 'light' | 'dark') {
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
   await page.emulateMedia({ colorScheme: scheme }); await page.goto('/#/search');
   await expect(turn(page, 'R')).toBeEnabled();
-  await sizes(page).getByRole('button', { name: '二阶', exact: true }).click();
+  await chooseTrialPuzzle(page, '二阶');
   await expect(page.locator('.sandbox-layout')).toHaveAttribute('data-size', '2');
   await expect(turn(page, 'R')).toBeEnabled();
   const canvas = page.locator('.sandbox-stage canvas');
@@ -71,14 +71,17 @@ for (const scheme of ['light', 'dark'] as const) {
     await expect(turn(page, 'R')).toBeEnabled();
     await expect(page.locator('.sandbox-layout')).toHaveAttribute('data-size', '3');
     await fits(page);
-    await sizes(page).getByRole('button', { name: '二阶', exact: true }).click();
+    await chooseTrialPuzzle(page, '二阶');
     await expect(turn(page, 'R')).toBeEnabled();
     await expect(page.locator('.sandbox-layout')).toHaveAttribute('data-size', '2');
     await expect(page.locator('.sandbox-stage canvas')).toHaveCount(1);
     await expect(page.locator('.sandbox-keys button')).toHaveText(['R', 'U', 'F', 'L', 'D', 'B', 'x', 'y', 'z']);
     await expect(page.locator('.sandbox-controls button')).toHaveCount(14);
     await expect(page.getByRole('button', { name: '切换更多转法', exact: true })).toHaveCount(0);
-    await expect(sizes(page).getByRole('button', { name: '二阶', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await expect(trialPicker(page)).toHaveAccessibleName('选择试转器型：二阶');
+    await trialPicker(page).click();
+    await expect(trialOptions(page).getByRole('button', { name: '二阶', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await trialPicker(page).click();
     await fits(page);
     const initial = await page.locator('.sandbox-stage canvas').screenshot({ path: `ui-review.local/lab-2x2/initial-${page.viewportSize()!.width}-${scheme}.png` });
     await expectCubeMargin(page, initial);
@@ -92,7 +95,7 @@ for (const scheme of ['light', 'dark'] as const) {
     const undo = page.getByRole('button', { name: '撤销最后一转', exact: true });
     await prime.click(); await turn(page, 'R').click(); await expect(undo).toBeEnabled();
     expect((await canvas.screenshot()).equals(initial)).toBe(false);
-    await sizes(page).getByRole('button', { name: '二阶', exact: true }).click();
+    await chooseTrialPuzzle(page, '二阶');
     await expect(undo).toBeEnabled(); await expect(prime).toHaveAttribute('aria-pressed', 'true');
     await undo.click(); await expect(page.locator('.sandbox-queue')).toHaveText('待转 0 / 16');
     await expect(undo).toBeDisabled(); await expectSameFrame(page, initial, await canvas.screenshot({ path: `ui-review.local/lab-2x2/undo-${page.viewportSize()!.width}-${scheme}.png` }));
@@ -120,7 +123,7 @@ for (const scheme of ['light', 'dark'] as const) {
     await expect(page.getByRole('button', { name: '无后缀', exact: true })).toHaveAttribute('aria-pressed', 'true');
     await expectSameFrame(page, initial, await canvas.screenshot());
     await page.screenshot({ path: `ui-review.local/lab-2x2/2x2-${page.viewportSize()!.width}-${scheme}.png` });
-    await sizes(page).getByRole('button', { name: '三阶', exact: true }).click();
+    await chooseTrialPuzzle(page, '三阶');
     await expect(turn(page, 'R')).toBeEnabled(); await expect(undo).toBeDisabled();
     await expect(page.locator('.sandbox-keys button')).toHaveText(['R', 'U', 'F', 'L', 'D', 'B', 'x', 'y', 'z']);
     await expect(page.locator('.sandbox-stage canvas')).toHaveCount(1); await fits(page);
@@ -139,13 +142,13 @@ test('试转切换时取消旧队列和动画，快速往返不残留旧场景�
     const button = document.querySelector<HTMLButtonElement>('[aria-label="转动 R"]')!;
     for (let i = 0; i < 16; i++) button.click();
   });
-  await sizes(page).getByRole('button', { name: '二阶', exact: true }).click();
+  await chooseTrialPuzzle(page, '二阶');
   await expect(turn(page, 'R')).toBeEnabled();
   await expect(page.getByRole('button', { name: '撤销最后一转', exact: true })).toBeDisabled();
   await expect(page.locator('.sandbox-queue')).toHaveText('待转 0 / 16');
   await turn(page, 'F').click();
-  await sizes(page).getByRole('button', { name: '三阶', exact: true }).click();
-  await sizes(page).getByRole('button', { name: '二阶', exact: true }).click();
+  await chooseTrialPuzzle(page, '三阶');
+  await chooseTrialPuzzle(page, '二阶');
   await expect(turn(page, 'R')).toBeEnabled();
   await expect(page.locator('.sandbox-stage canvas')).toHaveCount(1);
   await expect(page.locator('.sandbox-queue')).toHaveText('待转 0 / 16');
@@ -159,7 +162,7 @@ test('试转宽屏两阶布局与取景可用，拖动和双击后仍能转动',
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/#/search');
   for (const size of [2, 3] as const) {
-    await sizes(page).getByRole('button', { name: size === 2 ? '二阶' : '三阶', exact: true }).click();
+    await chooseTrialPuzzle(page, size === 2 ? '二阶' : '三阶');
     await expect(turn(page, 'R')).toBeEnabled();
     const canvas = page.locator('.sandbox-stage canvas'), b = (await canvas.boundingBox())!;
     await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);

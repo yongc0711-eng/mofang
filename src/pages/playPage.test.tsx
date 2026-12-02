@@ -5,17 +5,19 @@ import { PlayPage } from './PlayPage';
 import { CubeSandbox } from '../components/CubeSandbox';
 vi.mock('../store/devicePrefs', () => ({ useDevicePrefs: () => ({ bottomColor: 'white', finish: 'uv' }) }));
 it('SSR has title, nine main keys, suffixes and actions without loading WebGL', () => {
-  const html=renderToStaticMarkup(createElement(PlayPage));
+  const html=renderToStaticMarkup(createElement(PlayPage, { puzzle: 3, onPuzzleChange: () => {} }));
   expect(html).toContain('试转</h1>');expect(html).toContain('拖动魔方换视角，双击回正');
   for(const key of ['R','U','F','L','D','B','x','y','z']) expect(html).toContain(`aria-label="转动 ${key}"`);
   expect(html.match(/aria-label="转动 /g)).toHaveLength(9);
   for(const label of ['切换更多转法','无后缀','后缀 &#x27;','后缀 2','撤销最后一转','复原魔方']) expect(html).toContain(`aria-label="${label}"`);
-  expect(html.match(/<button type="button"/g)).toHaveLength(18);
+  expect(html.match(/<button type="button"/g)).toHaveLength(27);
   expect(renderToStaticMarkup(createElement(CubeSandbox)).match(/<button type="button"/g)).toHaveLength(15);
-  expect(html).toContain('aria-label="魔方阶数"');
-  expect(html).toContain('aria-pressed="true" title="切换后复原魔方">三阶</button>');
-  expect(html).toContain('aria-pressed="false" title="切换后复原魔方">二阶</button>');
-  expect(html).toContain('aria-pressed="false" title="切换后复原魔方">四阶</button>');
+  expect(html).toContain('aria-label="选择试转器型：三阶" aria-expanded="false"');
+  const panel = html.match(/<div[^>]*role="group" aria-label="试转器型" hidden="">([\s\S]*?)<\/div>/)![1];
+  const options = [...panel.matchAll(/<button[^>]*aria-pressed="(true|false)"[^>]*>([^<]+)/g)];
+  expect(options.map(match => match[2])).toEqual(['二阶','三阶','四阶','五阶','六阶','七阶','金字塔','斜转','五魔方','Square-1','魔表']);
+  expect(options.filter(match => match[1] === 'true').map(match => match[2])).toEqual(['三阶']);
+  expect(panel.match(/title="切换后复原魔方"/g)).toHaveLength(10);
   expect(html).not.toContain('搜索公式');expect(html).not.toContain('case-card');
 });
 it('二阶 SSR 提供六面转和整体转体、三个后缀及两项动作，不提供更多或宽转切片', () => {

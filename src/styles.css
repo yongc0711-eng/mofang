@@ -439,10 +439,8 @@ main { padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 16px); 
 .model-loading { min-height: 160px; display: grid; place-content: center; }
 .puzzle-trial { min-width: 0; align-self: start; }
 .puzzle-trial > h2 { margin: 0 0 8px; font-size: 1.15rem; }
-.play-puzzle-controls { display: flex; align-items: center; gap: 4px; }
 .puzzle-select { width: 80px; min-height: 36px; border: 1px solid var(--border); border-radius: var(--radius-control); background: var(--surface); color: var(--text); padding-inline: 4px; font: inherit; font-size: var(--fs-meta); }
 @media (max-width: 380px) {
-  .play-title-row .play-puzzle-controls .sandbox-size { width: 132px; }
   .puzzle-select { width: 76px; }
 }
 
@@ -1065,14 +1063,10 @@ main { padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 16px); 
   .case-page .player { top: 16px; }
 }
 
-/* —— 试转页：统一分段 + 中性大舞台 + 拇指区键帽 —— */
+/* —— 试转页 —— */
 .play-head { margin-bottom: 12px; }
 .play-title-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .play-head .page-title { margin: 0; font-size: 1.65rem; font-weight: 760; letter-spacing: -0.035em; line-height: 1.25; }
-.play-title-row .sandbox-size { width: 168px; flex: none; padding: 3px; border-radius: var(--radius-control); background: var(--surface-2); border: 1px solid var(--border); }
-.sandbox-size button { min-height: 32px; border-radius: var(--radius-small); font-size: 0.82rem; }
-.sandbox-size .seg-thumb { border-radius: var(--radius-small); background: var(--surface); }
-.play-title-row .sandbox-size .seg-on { color: var(--accent); font-weight: 650; }
 
 .sandbox-layout {
   display: grid; min-width: 0; border: 1px solid var(--border); border-radius: var(--radius-card);

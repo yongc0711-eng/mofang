@@ -1,38 +1,69 @@
 import { CubeSandbox } from '../components/CubeSandbox';
-import { useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
+import { AppIcon } from '../components/AppIcon';
 import { PUZZLES, type PuzzleFormula, type PuzzleId } from '../data/puzzleCatalog';
 import { PuzzleViewer } from '../components/PuzzleViewer';
 import './puzzleTrial.css';
 
-interface PlayPageProps {
-  puzzle?: PuzzleId;
-  initialSize?: 2 | 3 | 4;
-  startFormula?: PuzzleFormula;
-  onPuzzleChange?: (id?: PuzzleId) => void;
+type TrialPuzzle = 2 | 3 | 4 | PuzzleId;
+const choices = [
+  { id: 2, name: '二阶' }, { id: 3, name: '三阶' }, { id: 4, name: '四阶' }, ...PUZZLES,
+] as const;
+
+function TrialPuzzlePicker({ value, onChange }: { value: TrialPuzzle; onChange: (id: TrialPuzzle) => void }) {
+  const [open, setOpen] = useState(false);
+  const host = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const panelId = useId();
+  const name = choices.find(choice => choice.id === value)!.name;
+  useEffect(() => {
+    if (!open) return;
+    const dismiss = (event: PointerEvent) => {
+      if (event.target instanceof Node && !host.current?.contains(event.target)) setOpen(false);
+    };
+    document.addEventListener('pointerdown', dismiss, true);
+    return () => document.removeEventListener('pointerdown', dismiss, true);
+  }, [open]);
+
+  function closeAndFocus() {
+    setOpen(false);
+    trigger.current?.focus({ preventScroll: true });
+  }
+
+  return <div className="trial-picker" ref={host}
+    onBlur={event => {
+      if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setOpen(false);
+    }}
+    onKeyDown={event => {
+      if (open && event.key === 'Escape') { event.stopPropagation(); closeAndFocus(); }
+    }}>
+    <button ref={trigger} type="button" className="trial-picker-trigger" aria-label={`选择试转器型：${name}`}
+      aria-expanded={open} aria-controls={panelId} onClick={() => setOpen(previous => !previous)}>
+      {name}<AppIcon name="chevron-down" size={16} />
+    </button>
+    <div id={panelId} className="trial-picker-options" role="group" aria-label="试转器型" hidden={!open}>
+      {choices.map(choice => <button key={choice.id} type="button" aria-pressed={value === choice.id}
+        title={choice.id !== value ? '切换后复原魔方' : undefined}
+        onClick={() => { closeAndFocus(); if (choice.id !== value) onChange(choice.id); }}>
+        {choice.name}{value === choice.id && <AppIcon name="check" size={13} />}
+      </button>)}
+    </div>
+  </div>;
 }
-export function PlayPage({ puzzle, initialSize = 3, startFormula, onPuzzleChange }: PlayPageProps = {}) {
-  const [size, setSize] = useState<2 | 3 | 4>(initialSize);
+
+export function PlayPage({ puzzle, startFormula, onPuzzleChange }: {
+  puzzle: TrialPuzzle; startFormula?: PuzzleFormula; onPuzzleChange: (id: TrialPuzzle) => void;
+}) {
   return <div className="page play-page">
     <header className="play-head">
       <div className="play-title-row">
         <h1 className="page-title">试转</h1>
-        <div className="play-puzzle-controls">
-          <div className="segmented sandbox-size" role="group" aria-label="魔方阶数">
-            {!puzzle && <span className="seg-thumb" aria-hidden="true" style={{ transform: `translateX(${([3, 2, 4] as const).indexOf(size) * 100}%)` }} />}
-            {([3, 2, 4] as const).map(n => <button type="button" key={n} className={!puzzle && size === n ? 'seg-on' : ''}
-              aria-pressed={!puzzle && size === n} title="切换后复原魔方" onClick={() => { setSize(n); if (puzzle) onPuzzleChange?.(); }}>{n === 4 ? '四阶' : n === 2 ? '二阶' : '三阶'}</button>)}
-          </div>
-          <select className="puzzle-select" aria-label="更多试转器型" value={puzzle ?? ''}
-            onChange={event => onPuzzleChange?.(PUZZLES.find(p => p.id === event.target.value)?.id)}>
-            <option value="" disabled>更多</option>
-            {PUZZLES.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
-          </select>
-        </div>
+        <TrialPuzzlePicker value={puzzle} onChange={onPuzzleChange} />
       </div>
     </header>
-    {puzzle ? <div className="puzzle-trial">
+    {typeof puzzle === 'number' ? <CubeSandbox size={puzzle} /> : <div className="puzzle-trial">
       {startFormula && <p className="small muted">公式起手 · {startFormula.name}</p>}
       <PuzzleViewer puzzle={puzzle} trialAlg={startFormula?.alg} setupAlg={startFormula?.setupAlg} />
-    </div> : <CubeSandbox size={size} />}
+    </div>}
   </div>;
 }

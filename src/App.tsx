@@ -88,9 +88,17 @@ function subscribeMotion(notify: () => void) {
 }
 function PlayRoute() {
   const [params, setParams] = useSearchParams();
+  const { state } = useLocation();
   const selected = PUZZLES.find(item => item.id === params.get('puzzle'));
-  return <PlayPage puzzle={selected?.id} startFormula={selected?.formulas.find(item => item.id === params.get('case'))} initialSize={params.get('size') === '2' ? 2 : 3}
-    onPuzzleChange={id => setParams(id ? { puzzle: id } : {}, { replace: true })} />;
+  const size = Number(params.get('size'));
+  return <PlayPage puzzle={selected?.id ?? (size === 2 || size === 4 ? size : 3)}
+    startFormula={selected?.formulas.find(item => item.id === params.get('case'))}
+    onPuzzleChange={id => {
+      const next = new URLSearchParams();
+      if (typeof id === 'string') next.set('puzzle', id);
+      else if (id !== 3) next.set('size', String(id));
+      setParams(next, { replace: true, state });
+    }} />;
 }
 
 function AnimatedRoutes() {
