@@ -2,8 +2,12 @@ import { expect, test } from '@playwright/test';
 
 test('四阶列表、搜索与逐步展开图', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', {name: '四阶，展开全部分组'}).click();
-  await page.locator('a[href="#/set/4x4"]').click();
+  const highOrder = page.getByRole('region', {name: '高阶卡堆'});
+  await highOrder.getByRole('button', {name: '高阶，展开全部分组'}).click();
+  const four = highOrder.getByRole('link').first();
+  await expect(four).toHaveAttribute('href', '#/set/4x4');
+  await expect(four).toContainText('四阶');
+  await four.click();
   await expect(page.getByRole('heading', { name: '四阶降阶法' })).toBeVisible();
   await expect(page.locator('.four-link')).toHaveCount(6);
   await page.getByRole('link', { name: /对棱互换/ }).click();

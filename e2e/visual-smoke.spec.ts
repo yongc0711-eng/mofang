@@ -64,23 +64,22 @@ test('手机底栏与宽屏侧栏切换后仍能从首页搜索进入 OLL 详情
 });
 
 test.describe('视觉冒烟', () => {
-  test('首页：原有封面保持首屏位置、六叠展开后二十四个入口完整、配色 44px、无横滚', async ({ page }) => {
+  test('首页：前四叠保持首屏位置、五叠展开后二十四个入口完整、配色 44px、无横滚', async ({ page }) => {
     await open(page, '/');
     await expect(page.getByRole('heading', { level: 1, name: '魔方公式' })).toBeVisible();
 
     const cards = page.locator('.set-card');
     await expect(cards).toHaveCount(24);
     const covers = page.locator('.home-deck-cover');
-    await expect(covers).toHaveCount(6);
+    await expect(covers).toHaveCount(5);
     for (const cover of await covers.all()) {
-      if (['四阶', '高阶', '异形'].includes(await cover.locator('h3').innerText())) await cover.evaluate(el => el.scrollIntoView({block:'center'}));
+      if (await cover.locator('h3').innerText() === '异形') await cover.evaluate(el => el.scrollIntoView({block:'center'}));
       await expect(cover).toBeVisible();
       await expectAboveNav(cover, page);
     }
     await page.getByRole('button', { name: 'CFOP，展开全部分组', exact: true }).click();
     await page.getByRole('button', { name: '桥式，展开全部分组', exact: true }).click();
     await page.getByRole('button', { name: '二阶，展开全部分组', exact: true }).click();
-    await page.getByRole('button', { name: '四阶，展开全部分组', exact: true }).click();
     await page.getByRole('button', { name: '高阶，展开全部分组', exact: true }).click();
     await page.getByRole('button', { name: '异形，展开全部分组', exact: true }).click();
     for (let i = 0; i < 24; i += 1) {

@@ -189,11 +189,10 @@ export function HomePage() {
         <h2 id="home-library-title">公式库</h2>
         <div className="home-decks">
           {ORDERED_METHODS.map(renderDeck)}
-          <HomeMethodDeck method="4x4" name="四阶" items={[{
-            id: '4x4', name: '降阶法', description: '拼中心 · 配棱 · 顶层特殊', total: FOUR_FORMULAS.length, done: fourMastered,
+          <HomeMethodDeck method="big-cubes" name="高阶" items={[{
+            id: '4x4', name: '四阶', description: '降阶法 · 拼中心 · 配棱 · 顶层特殊', total: FOUR_FORMULAS.length, done: fourMastered,
             diagram: <div className="diagram"><FourThumbnail formula={FOUR_FORMULAS[0]} /></div>,
-          }]} />
-          <HomeMethodDeck method="big-cubes" name="高阶" items={collectionItems('big-cubes')} />
+          }, ...collectionItems('big-cubes')]} />
           <HomeMethodDeck method="side-events" name="异形" items={collectionItems('side-events')} />
         </div>
       </section>

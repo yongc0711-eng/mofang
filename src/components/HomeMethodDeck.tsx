@@ -4,7 +4,7 @@ import { getUi, setUi } from '../lib/uiState';
 import type { FormulaCollection } from '../data/formulaCollections';
 import type { MethodId, SetId } from '../types';
 
-type DeckMethod = MethodId | '4x4' | 'big-cubes' | 'side-events';
+type DeckMethod = MethodId | 'big-cubes' | 'side-events';
 
 export interface HomeDeckItem {
   id: SetId | '4x4' | FormulaCollection['id'];
@@ -31,8 +31,7 @@ const SIZE_BADGE: Record<DeckMethod, string> = {
   '2x2': '2×2',
   cfop: '三阶',
   roux: '三阶',
-  '4x4': '4×4',
-  'big-cubes': '5–7 阶',
+  'big-cubes': '4–7 阶',
   'side-events': 'WCA',
 };
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
