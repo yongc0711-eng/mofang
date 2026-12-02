@@ -65,7 +65,7 @@ describe('T48 样式：只在手机宽度生效', () => {
     const navH = 60;
     const gap = 12;
     const stage = (vh: number) => Math.min(340, Math.max(180, vh - above - chrome - cue - peek - navH - gap));
-    expect(stage(844)).toBe(190);
+    expect(stage(844)).toBe(220);
     expect(stage(896)).toBeGreaterThan(stage(844)); // 屏越高画面越大
     expect(stage(300)).toBe(180); // 有下限，不会缩到看不清
     expect(stage(5000)).toBe(340); // 有上限，不超过原来的高度
@@ -76,11 +76,17 @@ describe('T48 样式：只在手机宽度生效', () => {
     expect(short.match(/\.ctl \{ width: (\d+)px; height: (\d+)px/)!.slice(1).map(Number).every((n) => n >= 32)).toBe(true);
     expect(short.match(/\.ctl-main \{ width: (\d+)px; height: (\d+)px/)!.slice(1).map(Number).every((n) => n >= 32)).toBe(true);
   });
-  it('浮在画面角落的按钮在拖拽区之外，触控目标 ≥ 32px，位置在手机块里', () => {
-    expect(mobile).toMatch(/\.focus-chip \{ position: absolute;[^}]*top: 8px; left: 8px;/);
-    expect(mobile).toMatch(/\.speed \{ position: absolute;[^}]*top: 8px; right: 8px;/);
+  it('工具和倍速收在播放器底栏，只看相关的块在播放器外，触控目标 ≥ 32px', () => {
+    const casePlayer = casePageSource.slice(casePageSource.indexOf('<div className="case-player">'), casePageSource.indexOf('<div className="case-side"'));
+    const viewport = playerSource.slice(playerSource.indexOf('<div className="player-viewport">'), playerSource.indexOf('{sandbox && <PlayerDialog'));
+    expect(viewport).not.toContain('player-tools');
+    expect(playerSource).toContain('<div className="player-bar">');
+    expect(casePlayer).toContain('<div className="player-extras">');
+    expect(css).toMatch(/\.player-bar \{\s*display: flex;[^}]*border-top: 1px solid var\(--border\);/);
+    expect(Number(css.match(/\.player-tools \.chip \{\s*min-height: (\d+)px/)?.[1])).toBeGreaterThanOrEqual(32);
+    expect(Number(css.match(/\.focus-chip, \.case-player \.eolr-continuation \{[^}]*min-height: (\d+)px/)?.[1])).toBeGreaterThanOrEqual(32);
     expect(Number(mobile.match(/\.speed button \{ min-width: (\d+)px/)?.[1])).toBeGreaterThanOrEqual(32);
-    expect(css).toMatch(/\.speed button \{\s*min-width: 44px; min-height: 32px;/); // 原来的 32px 高度仍在
+    expect(css).toMatch(/\.speed button \{\s*min-width: 44px; min-height: 32px;/);
     expect(Number(mobile.match(/\.peek-cue \{[^}]*min-height: (\d+)px/)?.[1])).toBeGreaterThanOrEqual(32);
   });
   it('提示条默认隐藏，只在手机块里显示；颜色全是变量；不写死宽度', () => {

@@ -52,24 +52,29 @@ test('三卡堆：浅深色纯文字封面、卡内展开、十四入口与搜�
   for (const colorScheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme });await page.goto('/');
     await expect(page.getByRole('heading', { name: '公式库', exact: true })).toHaveCount(1);
-    const threeByThree = page.getByRole('region', { name: '三阶', exact: true });
-    await expect(threeByThree.locator('.home-method-deck')).toHaveCount(2);
-    const title = (await threeByThree.getByRole('heading', { name: '三阶', exact: true }).boundingBox())!;
+    await expect(page.locator('.home-decks .home-method-deck')).toHaveCount(4);
     const two = (await front(deck(page, '2x2')).boundingBox())!;
     const cfop = (await front(deck(page, 'cfop')).boundingBox())!;
     const roux = (await front(deck(page, 'roux')).boundingBox())!;
-    expect(two.y + two.height).toBeLessThan(title.y);
-    expect(title.y + title.height).toBeLessThan(cfop.y);
-    expect(cfop.y + cfop.height).toBeLessThan(roux.y);
+    const four = (await front(deck(page, '4x4')).boundingBox())!;
+    expect(two.y).toBe(cfop.y);
+    expect(two.x + two.width).toBeLessThan(cfop.x);
+    expect(roux.y).toBe(four.y);
+    expect(roux.x + roux.width).toBeLessThan(four.x);
+    expect(two.y + two.height).toBeLessThan(roux.y);
+    await expect(deck(page, '2x2').locator('.home-deck-eyebrow')).toHaveText('2×2');
+    await expect(deck(page, 'cfop').locator('.home-deck-eyebrow')).toHaveText('三阶');
+    await expect(deck(page, 'roux').locator('.home-deck-eyebrow')).toHaveText('三阶');
+    await expect(deck(page, '4x4').locator('.home-deck-eyebrow')).toHaveText('4×4');
     await expect(page.locator('.home-method-deck')).toHaveCount(4);
     await expect(page.locator('.home-deck-cover .diagram')).toHaveCount(0);
     await expect(page.locator('.set-card')).toHaveCount(15);
     await expect(page.locator('.set-card .diagram')).toHaveCount(15);
     const nav = (await page.locator('.nav').boundingBox())!;
-    for (const method of [deck(page, 'cfop'), deck(page, 'roux'), deck(page, '2x2')]) {
+    for (const method of [deck(page, '2x2'), deck(page, 'cfop'), deck(page, 'roux'), deck(page, '4x4')]) {
       await expect(method).toHaveAttribute('data-index', '0');
       const card = (await front(method).boundingBox())!;
-      expect(card.height).toBe(width === 320 ? 96 : 100);expect(card.width).toBeGreaterThan(card.height);
+      expect(card.height).toBe(width === 320 ? 186 : 224);expect(card.height).toBeGreaterThan(card.width);
       expect(card.y + card.height).toBeLessThanOrEqual(nav.y);
       const button = (await expand(method).boundingBox())!;
       expect(button.width).toBeGreaterThanOrEqual(32);expect(button.height).toBeGreaterThanOrEqual(32);
@@ -136,13 +141,19 @@ test('首页搜索、真实进度和方法配色继续工作，宽屏无溢出',
   await query.fill('不存在的情形xyz123');await expect(page.locator('.home-results')).toContainText('没有匹配的公式');
   await query.fill('');await expect(page.locator('.home-results')).toHaveCount(0);await noOverflow(page);
   await page.setViewportSize({ width: 1280, height: 900 });
-  await expect.poll(() => page.locator('.home-decks').evaluate(el => getComputedStyle(el).gridTemplateColumns.split(' ').length)).toBe(2);
-  const [two, cfopBox, rouxBox] = await page.locator('.home-method-deck').evaluateAll(elements => elements.map(el => el.getBoundingClientRect().toJSON()));
-  const title = (await page.getByRole('heading', { name: '三阶', exact: true }).boundingBox())!;
-  expect(two.y + two.height).toBeLessThan(title.y);
-  expect(title.y + title.height).toBeLessThanOrEqual(cfopBox.y);
+  await expect.poll(() => page.locator('.home-decks').evaluate(el => getComputedStyle(el).gridTemplateColumns.split(' ').length)).toBe(4);
+  const expandedCfop = (await cfop.boundingBox())!;
+  const collapsedTwo = (await deck(page, '2x2').boundingBox())!;
+  expect(expandedCfop.width).toBeGreaterThan(collapsedTwo.width * 3);
+  await cfop.locator('.home-deck-close').click();
+  await roux.locator('.home-deck-close').click();
+  const [two, cfopBox, rouxBox, fourBox] = await page.locator('.home-method-deck').evaluateAll(elements => elements.map(el => el.getBoundingClientRect().toJSON()));
+  expect(two.y).toBe(cfopBox.y);
   expect(cfopBox.y).toBe(rouxBox.y);
+  expect(rouxBox.y).toBe(fourBox.y);
+  expect(two.x + two.width).toBeLessThan(cfopBox.x);
   expect(cfopBox.x + cfopBox.width).toBeLessThan(rouxBox.x);
+  expect(rouxBox.x + rouxBox.width).toBeLessThan(fourBox.x);
   await noOverflow(page);
 });
 

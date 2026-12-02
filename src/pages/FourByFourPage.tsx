@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link, useParams, useLocation, useNavigate } from 'react-router-dom';
+import { AlgText } from '../components/AlgText';
 import { CubePlayer } from '../components/CubePlayer';
 import { useDevicePrefs } from '../store/devicePrefs';
 import { formatTime, setStatus, STATUS_LABEL, statusOf, timeStats, toggleFavorite, useUserData } from '../store/userStore';
@@ -26,7 +27,7 @@ export function FourFormulaLink({ formula, returnToList = false }: { formula: Fo
     <FourThumbnail formula={formula} />
     <span className="four-link-body"><strong>{formula.name}</strong>
       <small className="muted">四阶 · {formula.stage}{status !== 'none' && ` · ${STATUS_LABEL[status]}`}{user.cases[formula.id]?.favorite && ' · 已收藏'}</small>
-      <code>{formula.alg}</code></span>
+      <AlgText text={formula.alg} className="alg alg-small" /></span>
     <span aria-hidden="true">›</span>
   </Link>;
 }
@@ -45,39 +46,47 @@ function Demonstration({ formula }: { formula: FourFormula }) {
   const turns = formula.alg.split(' ');
   return <>
     <div className="four-heading">
-      <h1 className="page-title">{formula.name}</h1>
+      <div>
+        <h1 className="page-title">{formula.name}</h1>
+        <p className="muted small">{formula.cue}</p>
+      </div>
       <button type="button" className={`fav-btn ${favorite ? 'fav-on' : ''}`} aria-pressed={favorite}
         onClick={() => toggleFavorite(formula.id)}>{favorite ? '★ 已收藏' : '☆ 收藏'}</button>
     </div>
-    <p>{formula.cue}</p>
-    <CubePlayer size={4} alg={formula.alg} autoPlay={false} finish={prefs.finish} onStep={setStep} />
-    <p className="four-alg"><code>{formula.alg}</code></p>
-    <div className="button-row four-actions">
-      <Link className="chip" to={`/practice?case=${formula.id}`} state={{ fromFormula: `/set/4x4/${formula.id}` }}>练这题</Link>
-      <div role="group" className="chips" aria-label="学习状态">
-        {(['none', 'learning', 'mastered'] as const).map(s => <button key={s} type="button" className={`chip ${s === learned ? 'chip-on' : ''}`}
-          aria-pressed={learned === s} onClick={() => setStatus(formula.id, s)}>{STATUS_LABEL[s]}</button>)}
-      </div>
+    <div className="segmented status-seg four-status" role="group" aria-label="学习状态">
+      <span className="seg-thumb" aria-hidden="true" style={{ transform: `translateX(${(['none', 'learning', 'mastered'] as const).indexOf(learned) * 100}%)` }} />
+      {(['none', 'learning', 'mastered'] as const).map(s => <button key={s} type="button" className={s === learned ? 'seg-on' : ''}
+        aria-pressed={learned === s} onClick={() => setStatus(formula.id, s)}>{STATUS_LABEL[s]}</button>)}
     </div>
-    {stats && <p className="muted small">最近 {stats.count} 次 · 上次 {formatTime(stats.last)} 秒 · 平均 {formatTime(stats.avg)} 秒 · 最快 {formatTime(stats.best)} 秒</p>}
-    <details className="four-setup">
-      <summary>同步展开图</summary>
-    <svg className="four-net" viewBox="0 0 232 174" role="img" aria-label={`四阶六面展开图，第 ${step} 步`}>
-      {FACES.map((face, index) => <g key={face} transform={`translate(${offsets[face][0]*58},${offsets[face][1]*58})`}>
-        {frames[step].slice(index*16, index*16+16).map((color, i) =>
-          <rect key={i} x={i%4*12+4} y={Math.floor(i/4)*12+2} width="11" height="11" rx="1.5"
-            fill={`var(--cube-${color.toLowerCase()})`} />)}
-        <text x="28" y="57" textAnchor="middle" fontSize="8" fill="var(--muted)">{face}</text>
-      </g>)}
-    </svg>
-      <p className="muted small" role="status">{step === 0 ? '起手' : `${step} / ${turns.length} · ${turns[step-1]}`}</p>
-    </details>
-    <p className="muted small">带 w 同转外侧两层，2R 单转右边第二层。末尾的 2 表示半圈，′ 表示逆时针。</p>
-    <details className="four-setup">
-      <summary>实物练习起手</summary>
-      <p className="muted small">从已还原的四阶开始，黄顶绿前，按下列转法摆出图中的起手。</p>
-      <code>{fourSetup(formula.alg)}</code>
-    </details>
+    <CubePlayer size={4} alg={formula.alg} autoPlay={false} finish={prefs.finish} onStep={setStep} />
+    <section className="detail-card">
+      <div className="case-alg-heading">
+        <h2>公式</h2>
+        <Link className="chip practice-this" to={`/practice?case=${formula.id}`} state={{ fromFormula: `/set/4x4/${formula.id}` }}>练这题</Link>
+      </div>
+      <p className="four-alg"><AlgText text={formula.alg} /></p>
+      {stats && <p className="muted small four-stats">最近 {stats.count} 次 · 上次 {formatTime(stats.last)} 秒 · 平均 {formatTime(stats.avg)} 秒 · 最快 {formatTime(stats.best)} 秒</p>}
+    </section>
+    <section className="detail-card">
+      <details className="four-setup">
+        <summary>同步展开图</summary>
+        <svg className="four-net" viewBox="0 0 232 174" role="img" aria-label={`四阶六面展开图，第 ${step} 步`}>
+          {FACES.map((face, index) => <g key={face} transform={`translate(${offsets[face][0]*58},${offsets[face][1]*58})`}>
+            {frames[step].slice(index*16, index*16+16).map((color, i) =>
+              <rect key={i} x={i%4*12+4} y={Math.floor(i/4)*12+2} width="11" height="11" rx="1.5"
+                fill={`var(--cube-${color.toLowerCase()})`} />)}
+            <text x="28" y="57" textAnchor="middle" fontSize="8" fill="var(--muted)">{face}</text>
+          </g>)}
+        </svg>
+        <p className="muted small" role="status">{step === 0 ? '起手' : `${step} / ${turns.length} · ${turns[step-1]}`}</p>
+      </details>
+      <p className="muted small">带 w 同转外侧两层，2R 单转右边第二层。末尾的 2 表示半圈，′ 表示逆时针。</p>
+      <details className="four-setup">
+        <summary>实物练习起手</summary>
+        <p className="muted small">从已还原的四阶开始，黄顶绿前，按下列转法摆出图中的起手。</p>
+        <AlgText text={fourSetup(formula.alg)} />
+      </details>
+    </section>
   </>;
 }
 
@@ -93,7 +102,7 @@ export function FourByFourPage() {
       <h1 className="page-title">四阶降阶法</h1>
       <p className="muted">先拼好六面中心，再配齐十二组棱。随后按三阶还原，遇到顶层特殊情况时使用对应公式。</p>
       <p className="set-advanced"><Link className="chip" to="/practice?set=4x4">练习四阶降阶法</Link></p>
-      {FOUR_FORMULAS.map(item => <FourFormulaLink key={item.id} formula={item} />)}
+      <div className="case-grid">{FOUR_FORMULAS.map(item => <FourFormulaLink key={item.id} formula={item} />)}</div>
     </>}
   </div>;
 }

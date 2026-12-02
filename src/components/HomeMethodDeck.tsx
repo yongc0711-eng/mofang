@@ -23,6 +23,12 @@ interface Flip { old: number; before: string[]; token: number; keyboard: boolean
 const DURATION = 220;
 const easing = 'cubic-bezier(.2,.7,.2,1)';
 const slideEasing = 'cubic-bezier(.22,.5,.36,1)';
+const SIZE_BADGE: Record<MethodId | '4x4', string> = {
+  '2x2': '2×2',
+  cfop: '三阶',
+  roux: '三阶',
+  '4x4': '4×4',
+};
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const stackTransform = (depth: number) => `translateY(${-depth * 6}px) scale(${1 - depth * .03})`;
 const atStackPosition = (transform: string, depth: number) => {
@@ -54,7 +60,7 @@ export function HomeMethodDeck({ method, name, items }: { method: MethodId | '4x
   const gesture = useRef<Gesture | null>(null);
   const suppressClick = useRef(false);
   const pending = useRef<Flip | null>(null);
-  const layoutStarts = useRef<Map<HTMLElement, number> | null>(null);
+  const layoutStarts = useRef<Map<HTMLElement, { left: number; top: number }> | null>(null);
   const focusAfterRender = useRef<'toggle' | 'flip' | null>(null);
   const animations = useRef<Animation[]>([]);
   const rebound = useRef<Animation | null>(null);
@@ -178,17 +184,18 @@ export function HomeMethodDeck({ method, name, items }: { method: MethodId | '4x
       layoutStarts.current = null;
       const token = generation.current;
       // 先读完新布局，再统一开启动画；后续帧不改变文档流。
-      const shifts = Array.from(starts, ([element, top]) => ({
-        element, dy: top - element.getBoundingClientRect().top,
-      }));
+      const shifts = Array.from(starts, ([element, start]) => {
+        const rect = element.getBoundingClientRect();
+        return { element, dx: start.left - rect.left, dy: start.top - rect.top };
+      });
       const options = { duration: DURATION, easing };
-      animations.current = shifts.flatMap(({ element, dy }) => {
+      animations.current = shifts.flatMap(({ element, dx, dy }) => {
         if (element === cards.current[0] && view.expanded) {
-          const translate = `0 ${dy}px`;
+          const translate = `${dx}px ${dy}px`;
           return [element.animate([{ translate, opacity: 1 }, { translate, opacity: 0 }], options)];
         }
-        return Math.abs(dy) > .5
-          ? [element.animate([{ translate: `0 ${dy}px` }, { translate: '0 0' }], { ...options, composite: 'add' })]
+        return Math.abs(dx) > .5 || Math.abs(dy) > .5
+          ? [element.animate([{ translate: `${dx}px ${dy}px` }, { translate: '0 0' }], { ...options, composite: 'add' })]
           : [];
       });
       const entering = view.expanded ? close.current?.parentElement : cards.current[view.index];
@@ -244,15 +251,19 @@ export function HomeMethodDeck({ method, name, items }: { method: MethodId | '4x
     if (busy.current) return;
     const animate = !reducedMotion() && !!pile.current?.animate;
     if (animate) {
-      const starts = new Map<HTMLElement, number>();
+      const starts = new Map<HTMLElement, { left: number; top: number }>();
       for (const card of cards.current) {
         if (!card || card.hidden || (card === cards.current[0] && current.current.index !== 0)) continue;
-        starts.set(card, card.getBoundingClientRect().top);
+        const rect = card.getBoundingClientRect();
+        starts.set(card, { left: rect.left, top: rect.top });
       }
-      // 二阶下面是整个三阶区；手机上的 CFOP 下面是桥式卡堆。
-      let sibling = pile.current?.parentElement?.nextElementSibling;
+      const deckEl = pile.current?.parentElement;
+      let sibling = deckEl?.parentElement?.firstElementChild;
       while (sibling instanceof HTMLElement) {
-        starts.set(sibling, sibling.getBoundingClientRect().top);
+        if (sibling !== deckEl) {
+          const rect = sibling.getBoundingClientRect();
+          starts.set(sibling, { left: rect.left, top: rect.top });
+        }
         sibling = sibling.nextElementSibling;
       }
       layoutStarts.current = starts;
@@ -386,6 +397,7 @@ export function HomeMethodDeck({ method, name, items }: { method: MethodId | '4x
             </div>
             {item.diagram}
           </Link> : <div className="home-deck-cover-body">
+            <span className="home-deck-eyebrow">{SIZE_BADGE[method]}</span>
             <div className="home-deck-cover-title"><h3>{name}</h3><span>{items.length} 组 · {items.reduce((sum, entry) => sum + entry.total, 0)} 个情形</span></div>
             <p>{items.map(entry => entry.name).join(' · ')}</p>
           </div>}

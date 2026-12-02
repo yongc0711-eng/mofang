@@ -8,6 +8,7 @@ import { scrambleFor } from '../lib/practice';
 import { useDevicePrefs } from '../store/devicePrefs';
 import { primaryAlgOf, STATUS_LABEL, statusOf, useUserData } from '../store/userStore';
 import { type AlgCase } from '../types';
+import { AlgText } from './AlgText';
 import { CaseDiagram } from './CaseDiagram';
 import { CaseDiagram2 } from './CaseDiagram2';
 
@@ -54,7 +55,7 @@ export function CaseCard({ c }: { c: AlgCase }) {
           {favorite && <span className="fav-mark" aria-label="已收藏">★</span>}
           {status !== 'none' && <span className={`case-state case-state-${status}`}>{STATUS_LABEL[status]}</span>}
         </div>
-        <code className="alg alg-small">{primary}</code>
+        <AlgText text={primary} className="alg alg-small" />
       </div>
       <span className="case-card-arrow" aria-hidden="true">›</span>
     </Link>

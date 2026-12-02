@@ -38,28 +38,30 @@ it('方法封面只留方法名和分组信息，不再显示两行箭头说明'
   for (const method of METHODS) expect(html).not.toContain(method.hint);
 });
 
-it('公式库先显示二阶纯文字封面，三阶标题下是 CFOP 与桥式', () => {
+it('公式库内四个卡堆按二阶、CFOP、桥式、四阶排入同一网格，封面带阶数徽标', () => {
   const html = render();
   expect(html.match(/id="home-library-title">公式库<\/h2>/g)).toHaveLength(1);
+  expect(html).not.toContain('id="home-three-by-three-title"');
+  expect(html.match(/class="home-decks"/g)).toHaveLength(1);
   expect(html.match(/class="home-method-deck"/g)).toHaveLength(4);
   expect(html.match(/data-cover="true"/g)).toHaveLength(4);
   const covers = [...html.matchAll(/<article[^>]*data-cover="true"[^>]*>([\s\S]*?)<\/article>/g)];
   expect(covers).toHaveLength(4);
+  expect(covers[0][1]).toContain('2×2');
   expect(covers[0][1]).toContain('<h3>二阶</h3>');
   expect(covers[0][1]).toContain('3 组 · 126 个情形');
   expect(covers[0][1]).toContain('CLL · EG-1 · EG-2');
+  expect(covers[1][1]).toContain('三阶');
   expect(covers[1][1]).toContain('<h3>CFOP</h3>');
   expect(covers[1][1]).toContain('7 组 · 960 个情形');
   expect(covers[1][1]).toContain('F2L · OLL · PLL · COLL · WV · ZBLS · ZBLL');
+  expect(covers[2][1]).toContain('三阶');
   expect(covers[2][1]).toContain('<h3>桥式</h3>');
   expect(covers[2][1]).toContain('4 组 · 251 个情形');
   expect(covers[2][1]).toContain('CMLL · LSE · SBLS · EOLR');
+  expect(covers[3][1]).toContain('4×4');
   expect(covers[3][1]).toContain('<h3>四阶</h3>');
   expect(covers[3][1]).toContain('1 组 · 4 个情形');
-  const title = '<h3 id="home-three-by-three-title">三阶</h3>';
-  expect(html).toContain(title);
-  expect(html.indexOf(title)).toBeGreaterThan(covers[0].index!);
-  expect(html.indexOf(title)).toBeLessThan(covers[1].index!);
   for (const [, body] of covers) expect(body).not.toContain('class="diagram"');
 });
 

@@ -18,8 +18,10 @@ import { primaryAlgOf, statusOf, useUserData } from '../store/userStore';
 import { matches, squash } from '../lib/search';
 import { type SetId } from '../types';
 
-const TWO_BY_TWO_METHODS = METHODS.filter(({ id }) => id === '2x2');
-const THREE_BY_THREE_METHODS = METHODS.filter(({ id }) => id !== '2x2');
+const ORDERED_METHODS = [
+  ...METHODS.filter(({ id }) => id === '2x2'),
+  ...METHODS.filter(({ id }) => id !== '2x2'),
+];
 const SEARCH_SIZES = [
   { id: 'all', label: '全部' },
   { id: '2x2', label: '二阶' },
@@ -131,15 +133,13 @@ export function HomePage() {
       )}
       <section className="home-library" aria-labelledby="home-library-title">
         <h2 id="home-library-title">公式库</h2>
-        {TWO_BY_TWO_METHODS.map(renderDeck)}
-        <section className="home-three-by-three home-size-section" aria-labelledby="home-three-by-three-title">
-          <h3 id="home-three-by-three-title">三阶</h3>
-          <div className="home-decks">{THREE_BY_THREE_METHODS.map(renderDeck)}</div>
-        </section>
-        <HomeMethodDeck method="4x4" name="四阶" items={[{
-          id: '4x4', name: '降阶法', description: '配棱 · OLL 特殊 · PLL 特殊', total: FOUR_FORMULAS.length, done: fourMastered,
-          diagram: <div className="diagram"><FourThumbnail formula={FOUR_FORMULAS[0]} /></div>,
-        }]} />
+        <div className="home-decks">
+          {ORDERED_METHODS.map(renderDeck)}
+          <HomeMethodDeck method="4x4" name="四阶" items={[{
+            id: '4x4', name: '降阶法', description: '配棱 · OLL 特殊 · PLL 特殊', total: FOUR_FORMULAS.length, done: fourMastered,
+            diagram: <div className="diagram"><FourThumbnail formula={FOUR_FORMULAS[0]} /></div>,
+          }]} />
+        </div>
       </section>
     </div>
   );

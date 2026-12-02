@@ -59,7 +59,7 @@ test('浅深色：列表和长公式不溢出，首屏播放器与提示条避�
         const nav = (await page.locator('.nav').boundingBox())!;
         expect(cue.y + cue.height, `${path} ${colorScheme} 提示条被底栏盖住`).toBeLessThanOrEqual(nav.y);
         const stage = (await page.locator('.player-stage').boundingBox())!;
-        expect(stage.height).toBe(width === 320 ? 164 : 190);
+        expect(stage.height).toBe(width === 320 ? 164 : 220);
         if (path === '/case/lse-eo-7') {
           const views = page.locator('.case-head .diagram svg');
           await expect(views).toHaveCount(2);

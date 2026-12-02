@@ -101,7 +101,7 @@ for (const scheme of SCHEMES) {
         expect(peek.y + peek.height).toBeLessThanOrEqual(nav.y - 4);
         const canvas = (await page.locator('.player-stage canvas').boundingBox())!;
         const speed = (await page.locator('.speed').boundingBox())!;
-        expect(speed.y + speed.height).toBeLessThanOrEqual(canvas.y);
+        expect(speed.y).toBeGreaterThanOrEqual(canvas.y + canvas.height);
         expect(canvas.height).toBeGreaterThanOrEqual(120);
         await expect(page.locator('.case-head figcaption')).toHaveText(id.startsWith('cll') ? ['顶视'] : ['顶视', '底视']);
         await fitsWithin(page.locator('.case-title-row .page-title'), page.locator('.case-head'));

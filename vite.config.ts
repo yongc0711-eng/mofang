@@ -31,13 +31,13 @@ export default defineConfig({
       manifest: {
         name: '魔方公式',
         short_name: '魔方公式',
-        description: '三阶魔方 CFOP 与桥式公式查询和练习',
+        description: '二阶、三阶、四阶魔方公式查询与练习',
         lang: 'zh-CN',
         display: 'standalone',
         start_url: './',
         scope: './',
-        background_color: '#16181d',
-        theme_color: '#16181d',
+        background_color: '#141518',
+        theme_color: '#141518',
         icons: [{ src: 'icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' }],
       },
       workbox: {

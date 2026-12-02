@@ -3,6 +3,7 @@ import { initializeColorPools, snapshotPools, pickPracticeColors, colorBottom, p
 import { bottomPalette, type Palette } from '../lib/colorScheme';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { AlgText } from '../components/AlgText';
 import { CaseDiagram } from '../components/CaseDiagram';
 import { practiceViewFor, viewForPrimary } from '../components/CaseCard';
 import { caseState } from '../lib/cases';
@@ -289,6 +290,7 @@ function PracticeSettings() {
       <h1 className="page-title">练习</h1>
       <div className="practice-settings-head">
         <div className="segmented practice-size" role="group" aria-label="魔方阶数">
+          <span className="seg-thumb" aria-hidden="true" style={{ transform: `translateX(${([3, 2, 4] as const).indexOf(size) * 100}%)` }} />
           {([3, 2, 4] as const).map(n => <button type="button" key={n} className={size === n ? 'seg-on' : ''} aria-pressed={size === n}
             onClick={() => setSelection(current => current.size === n ? current : { ...current, size: n })}>
             {SIZE_NAME[n]}
@@ -750,7 +752,7 @@ function Session({
         {!secondStage && <p className="practice-scramble">
           {!four && !prepared && <span className="muted small">旧版会话：原底色未知，以下是旧版参考说明与图解；保留原题及计时，新题使用求解器。</span>}
           <span className="muted small">摆出情形（setup）</span>
-          <code className="alg">{scramble || '（已还原）'}</code>
+          {scramble ? <AlgText text={scramble} /> : <code className="alg">{scramble || '（已还原）'}</code>}
           <span className="muted small">{instructions}</span>
           {!four && !conceal && !is2x2Set(c.set) && <span className="muted small">{prepared ? '训练打乱由目标状态求解生成；图解显示本题实际终态，不是 WCA 随机打乱。' : '定点练习的 setup 是这条公式的逆，用来精确摆出情形；WCA 4b3 的随机打乱用于比赛，不能瞄准某个情形。'}</span>}
         </p>}
@@ -766,10 +768,10 @@ function Session({
           <div className="practice-result">
             <p>
               <span className="muted small">{second ? c.name : '公式'}</span>
-              <code className="alg">{alg}</code>
+              <AlgText text={alg} />
             </p>
             {second && splitMs !== null && <div className="chain-result">
-              <p><span className="muted small">{second.name}</span><code className="alg">{second.algs[0]}</code></p>
+              <p><span className="muted small">{second.name}</span><AlgText text={second.algs[0]} /></p>
               <p>首段 {formatTime(splitMs)} 秒 · 顶层 {formatTime(Math.max(0, timer.elapsedMs - splitMs))} 秒 · 总用时 {formatTime(timer.elapsedMs)} 秒</p>
               <Link className="link-btn" to={casePath(second)}>查看顶层公式</Link>
             </div>}

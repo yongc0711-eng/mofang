@@ -246,15 +246,19 @@ export function CasePage() {
             : c.setup !== undefined
               ? <CubePlayer alg={playbackAlg} setup={c.setup} autoPlay={false} mask={maskFor3D} finish={prefs.finish} palette={palette} />
               : <CubePlayer alg={playing} autoPlay={false} mask={maskFor3D} finish={prefs.finish} palette={palette} />}
-          {c.continuationAlg && <button type="button" className={`chip eolr-continuation${includeContinuation ? ' chip-on' : ''}`} aria-pressed={includeContinuation} title="接续对应内置短公式" disabled={playing !== c.algs[0]} onClick={() => setContinuationFor(includeContinuation ? null : c.id)}>接续 4b</button>}
-          {!is2x2 && (
-            <button
-              className={`chip focus-chip ${prefs.focusRelevant ? 'chip-on' : ''}`}
-              aria-pressed={prefs.focusRelevant}
-              onClick={() => setDevicePrefs({ focusRelevant: !prefs.focusRelevant })}
-            >
-              只看相关的块
-            </button>
+          {(c.continuationAlg || !is2x2) && (
+            <div className="player-extras">
+              {c.continuationAlg && <button type="button" className={`chip eolr-continuation${includeContinuation ? ' chip-on' : ''}`} aria-pressed={includeContinuation} title="接续对应内置短公式" disabled={playing !== c.algs[0]} onClick={() => setContinuationFor(includeContinuation ? null : c.id)}>接续 4b</button>}
+              {!is2x2 && (
+                <button
+                  className={`chip focus-chip ${prefs.focusRelevant ? 'chip-on' : ''}`}
+                  aria-pressed={prefs.focusRelevant}
+                  onClick={() => setDevicePrefs({ focusRelevant: !prefs.focusRelevant })}
+                >
+                  只看相关的块
+                </button>
+              )}
+            </div>
           )}
           {/* 手机上播放器占首屏，这个提示条告诉用户下面还有内容；宽屏两栏同屏，不显示（T48） */}
           <button
@@ -294,76 +298,80 @@ export function CasePage() {
             </p>
           )}
 
-          <div className="case-alg-heading">
-            <h2>公式</h2>
-            <Link className="chip practice-this" to={`/practice?case=${c.id}`}
-              state={{ fromFormula: `/case/${c.id}`, practiceAlg: viewCase.algs[0] === playing ? playbackAlg : primary }}>
-              {viewCase.algs[0] === playing ? '练这题' : '用主公式练这题'}
-            </Link>
-          </div>
-          <ul className="alg-list">
-            {c.algs.map((a) => row(a, false))}
-            {custom.map((a) => row(a, true))}
-          </ul>
+          <section className="detail-card">
+            <div className="case-alg-heading">
+              <h2>公式</h2>
+              <Link className="chip practice-this" to={`/practice?case=${c.id}`}
+                state={{ fromFormula: `/case/${c.id}`, practiceAlg: viewCase.algs[0] === playing ? playbackAlg : primary }}>
+                {viewCase.algs[0] === playing ? '练这题' : '用主公式练这题'}
+              </Link>
+            </div>
+            <ul className="alg-list">
+              {c.algs.map((a) => row(a, false))}
+              {custom.map((a) => row(a, true))}
+            </ul>
+          </section>
 
-          <h2>添加我的公式</h2>
-          <form
-            className="alg-form"
-            onSubmit={(e) => {
-              e.preventDefault();
-              save(false);
-            }}
-          >
-            <input
-              value={draft}
-              inputMode="none"
-              onFocus={() => setKeyboardOpen(true)}
-              onChange={(e) => {
-                setDraft(e.target.value);
-                setMessage(null);
+          <section className="detail-card">
+            <h2>添加我的公式</h2>
+            <form
+              className="alg-form"
+              onSubmit={(e) => {
+                e.preventDefault();
+                save(false);
               }}
-              placeholder="例如 R U R' U'"
-              aria-label="公式"
-              autoCapitalize="off"
-              autoCorrect="off"
-              spellCheck={false}
-            />
-            <button type="submit" disabled={!draft.trim()}>
-              保存
-            </button>
-          </form>
-          <button
-            className="btn alg-keyboard-toggle"
-            type="button"
-            aria-expanded={keyboardOpen}
-            aria-controls={keyboardId}
-            onClick={() => setKeyboardOpen((open) => !open)}
-          >
-            {keyboardOpen ? '收起公式键盘' : '公式键盘'}
-          </button>
-          {keyboardOpen && (
-            <div key={keyboardEntry} ref={keyboardRef} className="alg-keyboard-wrap">
-              <AlgKeyboard
-                id={keyboardId}
-                size={is2x2 ? 2 : 3}
-                empty={draft.length === 0}
-                onEdit={(edit) => {
-                  setDraft((current) => editAlgDraft(current, edit));
+            >
+              <input
+                value={draft}
+                inputMode="none"
+                onFocus={() => setKeyboardOpen(true)}
+                onChange={(e) => {
+                  setDraft(e.target.value);
                   setMessage(null);
                 }}
+                placeholder="例如 R U R' U'"
+                aria-label="公式"
+                autoCapitalize="off"
+                autoCorrect="off"
+                spellCheck={false}
               />
-            </div>
-          )}
-          {message && (
-            <p className={`form-msg motion-reveal form-${message.kind}`}>
-              {message.text}
-              {message.kind === 'warn' && (
-                <button className="link-btn" onClick={() => save(true)}>
-                  仍然保存
-                </button>
-              )}
-            </p>
-          )}
+              <button type="submit" disabled={!draft.trim()}>
+                保存
+              </button>
+            </form>
+            <button
+              className="btn alg-keyboard-toggle"
+              type="button"
+              aria-expanded={keyboardOpen}
+              aria-controls={keyboardId}
+              onClick={() => setKeyboardOpen((open) => !open)}
+            >
+              {keyboardOpen ? '收起公式键盘' : '公式键盘'}
+            </button>
+            {keyboardOpen && (
+              <div key={keyboardEntry} ref={keyboardRef} className="alg-keyboard-wrap">
+                <AlgKeyboard
+                  id={keyboardId}
+                  size={is2x2 ? 2 : 3}
+                  empty={draft.length === 0}
+                  onEdit={(edit) => {
+                    setDraft((current) => editAlgDraft(current, edit));
+                    setMessage(null);
+                  }}
+                />
+              </div>
+            )}
+            {message && (
+              <p className={`form-msg motion-reveal form-${message.kind}`}>
+                {message.text}
+                {message.kind === 'warn' && (
+                  <button className="link-btn" onClick={() => save(true)}>
+                    仍然保存
+                  </button>
+                )}
+              </p>
+            )}
+          </section>
         </div>
       </div>
     </div>

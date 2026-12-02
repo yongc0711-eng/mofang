@@ -34,7 +34,7 @@ test(`${fixture.set.toUpperCase()}：浅深色列表、分类、详情和播放�
     const stage = (await page.locator('.player-stage').boundingBox())!;
     const peek = (await page.locator('.peek-cue').boundingBox())!;
     const nav = (await page.locator('.nav').boundingBox())!;
-    expect(stage.height).toBe(width === 320 ? 164 : 190);
+    expect(stage.height).toBe(width === 320 ? 164 : 220);
     expect(peek.y + peek.height).toBeLessThanOrEqual(nav.y);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
     await page.screenshot({ path: `ui-review.local/formula-expansion/${fixture.set}-${width}-${colorScheme}.png` });

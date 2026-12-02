@@ -9,7 +9,7 @@ test('PLL Na 的长步骤跟随当前转法，公式入口和画布仍在首屏'
   const stage = (await page.locator('.player-stage').boundingBox())!;
   const cueBox = (await cue.boundingBox())!;
   const nav = (await page.locator('.nav').boundingBox())!;
-  expect(stage.height).toBe(width === 320 ? 164 : 190);
+  expect(stage.height).toBe(width === 320 ? 164 : 220);
   expect(cueBox.y + cueBox.height).toBeLessThanOrEqual(nav.y);
   await expect(track.locator('li')).toHaveCount(21);
   if (width === 320) expect(await track.evaluate(el => el.scrollHeight > el.clientHeight)).toBe(true);

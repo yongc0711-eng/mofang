@@ -30,25 +30,27 @@ describe('UI-home 首页样式', () => {
     expect(rules('.set-card:active')).toContain('background: var(--surface-2)');
   });
 
-  it('横卡为 96/100px、展开后 80/82px，主入口和独立展开控件均不低于 32px', () => {
+  it('竖卡为 186/224/256px、展开后 80/82px，主入口和独立展开控件均不低于 32px', () => {
     const deck = rules('.home-method-deck');
-    expect(Number(deck.match(/--home-deck-height:\s*(\d+)px/)?.[1])).toBe(96);
+    expect(Number(deck.match(/--home-deck-height:\s*(\d+)px/)?.[1])).toBe(186);
     expect(Number(deck.match(/--home-deck-expanded-height:\s*(\d+)px/)?.[1])).toBe(80);
-    expect(css).toMatch(/@media \(min-width: 360px\)[\s\S]*?--home-deck-height: 100px; --home-deck-expanded-height: 82px;/);
+    expect(css).toMatch(/@media \(min-width: 360px\)[\s\S]*?--home-deck-height: 224px; --home-deck-expanded-height: 82px;/);
+    expect(css).toMatch(/@media \(min-width: 960px\)[\s\S]*?--home-deck-height: 256px;/);
     expect(rules('.home-deck-card')).toContain('height: var(--home-deck-height)');
     expect(rules('.home-method-deck[data-expanded="true"] .home-deck-card')).toContain('height: var(--home-deck-expanded-height)');
+    expect(rules('.home-method-deck[data-expanded="true"]')).toContain('grid-column: 1 / -1');
     expect(Number(rules('.set-card').match(/min-height:\s*(\d+)px/)?.[1])).toBeGreaterThanOrEqual(32);
     expect(Number(rules('.home-deck-expand, .home-deck-close').match(/min-height:\s*(\d+)px/)?.[1])).toBeGreaterThanOrEqual(32);
   });
 
-  it('320 宽不撑开：列宽不超过容器', () => {
-    expect(rules('.home-decks')).toContain('grid-template-columns: minmax(0, 1fr)');
+  it('320 宽不撑开：2 列网格与展开列宽都不超过容器', () => {
+    expect(rules('.home-decks')).toContain('grid-template-columns: repeat(2, minmax(0, 1fr))');
     expect(rules('.set-body')).toContain('min-width: 0');
-    expect(rules('.set-card')).toContain('grid-template-columns: minmax(0, 1fr) 44px');
+    expect(rules('.home-method-deck[data-expanded="true"] .set-card')).toContain('grid-template-columns: minmax(0, 1fr) 44px');
   });
 
-  it('两堆间隔 18px，展开行距 8px；堆叠裁切内仍保留清晰焦点框', () => {
-    expect(rules('.home-decks')).toContain('gap: 18px');
+  it('两列卡堆间隔 12px，展开行距 8px；堆叠裁切内仍保留清晰焦点框', () => {
+    expect(rules('.home-decks')).toContain('gap: 12px');
     expect(rules('.home-decks')).not.toMatch(/background:|border:|box-shadow/);
     expect(rules('.home-method-deck[data-expanded="true"] .home-deck-pile')).toContain('(var(--home-deck-items) - 1) * 8px');
     expect(css).not.toMatch(/\.set-card \+ \.set-card::before/);

@@ -3,6 +3,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { applyMove4, solved4, parseAlg4 } from '../lib/cube4';
 import { applyMove2, solved2 } from '../lib/cube2';
 import { Timeline, easeMove, type Engine } from '../lib/timeline';
+import { formatAlgToken } from './AlgText';
 import type { CubeFinish, CubeScene } from './CubeScene';
 import { CubeSandbox, type SandboxStart } from './CubeSandbox';
 import { LoopPicker, PlayerDialog, type LoopRange } from './PlayerTools';
@@ -259,11 +260,6 @@ export function CubePlayer({ alg, setup, autoPlay = true, mask = null, finish = 
         {size === 2
           ? <div className="player-stage"><div className="player-scene" ref={host}>{loading}</div></div>
           : <div className="player-stage" ref={host}>{loading}</div>}
-        <div className="player-tools">
-          <button type="button" className="chip" aria-label="从这一步试转" disabled={!ready} onClick={tryFromHere}>试转</button>
-          <button type="button" className="chip" aria-label="分段循环" aria-pressed={loop !== null}
-            disabled={!ready || !tokens.length} onClick={() => { stop(); setSelectLoop(true); }}>分段</button>
-        </div>
       </div>
       {sandbox && <PlayerDialog title={sandbox.step ? `第 ${sandbox.step} 步后试转` : '从起手试转'} onClose={() => setSandbox(null)}>
         <CubeSandbox size={size} start={sandbox} />
@@ -283,7 +279,7 @@ export function CubePlayer({ alg, setup, autoPlay = true, mask = null, finish = 
         {tokens.map((m, i) => (
           <li key={`${i}-${m}`} data-loop={loop && i + 1 >= loop.first && i + 1 <= loop.last || undefined}
             className={i === moveIndex ? 'move-now' : i < moveIndex ? 'move-done' : ''}>
-            {m}
+            {formatAlgToken(m)}
           </li>
         ))}
       </ol>
@@ -323,12 +319,19 @@ export function CubePlayer({ alg, setup, autoPlay = true, mask = null, finish = 
         </button>
       </div>
 
-      <div className="speed" role="group" aria-label="播放速度">
-        {SPEEDS.map((v) => (
-          <button key={v} className={speed === v ? 'speed-on' : ''} aria-pressed={speed === v} onClick={() => changeSpeed(v)}>
-            {v}x
-          </button>
-        ))}
+      <div className="player-bar">
+        <div className="player-tools">
+          <button type="button" className="chip" aria-label="从这一步试转" disabled={!ready} onClick={tryFromHere}>试转</button>
+          <button type="button" className="chip" aria-label="分段循环" aria-pressed={loop !== null}
+            disabled={!ready || !tokens.length} onClick={() => { stop(); setSelectLoop(true); }}>分段</button>
+        </div>
+        <div className="speed" role="group" aria-label="播放速度">
+          {SPEEDS.map((v) => (
+            <button key={v} className={speed === v ? 'speed-on' : ''} aria-pressed={speed === v} onClick={() => changeSpeed(v)}>
+              {v}x
+            </button>
+          ))}
+        </div>
       </div>
     </div>
   );
