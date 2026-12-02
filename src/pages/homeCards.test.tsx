@@ -25,7 +25,7 @@ it('保留十五个方法入口、图解、说明、掌握数与进度', () => {
   expect(html.match(/class="diagram eolr-diagram"/g)).toHaveLength(1);
   expect(html.match(/class="progress" aria-hidden="true"/g)).toHaveLength(15);
   expect(html.match(/已掌握 0 \/ /g)).toHaveLength(15);
-  expect(html).toContain('已掌握 0 / 4<');
+  expect(html).toContain('已掌握 0 / 6<');
   expect(html.match(/class="home-deck-expand"/g)).toHaveLength(19);
   for (const set of SETS) {
     expect(html).toContain(set.name);
@@ -61,7 +61,7 @@ it('公式库内四个卡堆按二阶、CFOP、桥式、四阶排入同一网格
   expect(covers[2][1]).toContain('CMLL · LSE · SBLS · EOLR');
   expect(covers[3][1]).toContain('4×4');
   expect(covers[3][1]).toContain('<h3>四阶</h3>');
-  expect(covers[3][1]).toContain('1 组 · 4 个情形');
+  expect(covers[3][1]).toContain('1 组 · 6 个情形');
   for (const [, body] of covers) expect(body).not.toContain('class="diagram"');
 });
 

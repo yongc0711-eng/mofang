@@ -19,6 +19,16 @@ export const FOUR_FORMULAS = [
     cue: '顶角已经归位，只剩相邻的两组棱要交换。把它们放在顶层前方和右方（UF、UR），前半段处理特殊情况，后半段用外层转动归位。',
     alg: "2R2 U2 2R2 Uw2 2R2 Uw2 U' R2 U R U R' U' R' U' R' U R' U'",
   },
+  {
+    id: '4x4-center-single', name: '末两中心 · 补单块', stage: '拼中心', aliases: '中心块 L2C 最后两面',
+    cue: '前、上两个中心各有一块异色，另四面中心完整。比对模型中的错色位置，用右宽层送入，再还原宽层。',
+    alg: "Rw U Rw'",
+  },
+  {
+    id: '4x4-center-bar', name: '末两中心 · 插入整条', stage: '拼中心', aliases: '中心色条 L2C 最后两面',
+    cue: '顶面和前面各留有一条异色的双块中心条。把两条放到模型中的位置，借顶层半圈交换，再切回。',
+    alg: "Rw U2 Rw'",
+  },
 ] as const;
 
 export type FourFormula = typeof FOUR_FORMULAS[number];

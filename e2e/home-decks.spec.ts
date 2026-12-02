@@ -94,7 +94,7 @@ test('三卡堆：浅深色纯文字封面、卡内展开、十四入口与搜�
       await link.evaluate(el => el.scrollIntoView({ block: 'center' }));
       const box = (await link.boundingBox())!,bottomNav = (await page.locator('.nav').boundingBox())!;
       expect(box.height).toBeGreaterThanOrEqual(32);expect(box.y + box.height).toBeLessThanOrEqual(bottomNav.y);
-      if (await link.getAttribute('href') === '#/set/4x4') await expect(link).toContainText('已掌握 0 / 4');
+      if (await link.getAttribute('href') === '#/set/4x4') await expect(link).toContainText('已掌握 0 / 6');
       await expect(link.locator('.progress')).toBeVisible();
     }
     await noOverflow(page);

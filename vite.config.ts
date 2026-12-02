@@ -31,7 +31,7 @@ export default defineConfig({
       manifest: {
         name: '魔方公式',
         short_name: '魔方公式',
-        description: '二阶、三阶、四阶魔方公式查询与练习',
+        description: '二至七阶与竞速异形魔方的公式、模型演示和自由试转',
         lang: 'zh-CN',
         display: 'standalone',
         start_url: './',

@@ -18,7 +18,7 @@ test('首页搜索按阶数筛选、更新数量并在清空后恢复全部', as
   const allLinks = await links();
   await two.click();
   await expect(two).toHaveAttribute('aria-pressed', 'true');
-  const twoLinks = allLinks.filter(href => /^#\/case\/(cll|eg1|eg2)-/.test(href ?? ''));
+  const twoLinks = allLinks.filter(href => /^#\/(case\/(cll|eg1|eg2)-|set\/puzzle\/ortega\/)/.test(href ?? ''));
   expect(twoLinks).toContain('#/case/eg1-h-1');
   await expect.poll(links).toEqual(twoLinks);
   await expect(count).toHaveText(`找到 ${twoLinks.length} 条`);
@@ -31,7 +31,7 @@ test('首页搜索按阶数筛选、更新数量并在清空后恢复全部', as
   await expect(results.getByText('没有匹配的公式', { exact: true })).toBeVisible();
   await input.fill('H');
   await three.click();
-  const threeLinks = allLinks.filter(href => !twoLinks.includes(href));
+  const threeLinks = allLinks.filter(href => href?.startsWith('#/case/') && !twoLinks.includes(href));
   expect(threeLinks).toContain('#/case/pll-h');
   await expect.poll(links).toEqual(threeLinks);
   await expect(count).toHaveText(`找到 ${threeLinks.length} 条`);

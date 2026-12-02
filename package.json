@@ -12,6 +12,7 @@
     "check:data": "vitest run src/data"
   },
   "dependencies": {
+    "cubing": "0.66.1",
     "min2phase.js": "0.0.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

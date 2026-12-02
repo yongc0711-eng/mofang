@@ -5,7 +5,7 @@ test('四阶列表、搜索与逐步展开图', async ({ page }) => {
   await page.getByRole('button', {name: '四阶，展开全部分组'}).click();
   await page.locator('a[href="#/set/4x4"]').click();
   await expect(page.getByRole('heading', { name: '四阶降阶法' })).toBeVisible();
-  await expect(page.locator('.four-link')).toHaveCount(4);
+  await expect(page.locator('.four-link')).toHaveCount(6);
   await page.getByRole('link', { name: /对棱互换/ }).click();
   await expect(page.locator('.player[data-size="4"] canvas')).toBeVisible();
   await page.getByText('同步展开图', {exact:true}).click();

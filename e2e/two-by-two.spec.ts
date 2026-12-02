@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
+import { COLLECTION_CASES } from '../src/data/formulaCollections';
 
 const FIXTURES = [
   { set: 'cll', svgs: 1, caseId: 'cll-as-1', title: 'CLL AS 1' },
@@ -30,7 +31,7 @@ async function checkDetail(page: Page, fixture: (typeof FIXTURES)[number]) {
 test('二阶：首页入口展开，三组各 42 条列表无横滚', async ({ page }) => {
   const width = page.viewportSize()!.width;
   await page.goto('/');
-  await expect(page.locator('.home-head')).toContainText('共 1341 条公式');
+  await expect(page.locator('.home-head')).toContainText(`共 ${1343 + COLLECTION_CASES.length} 条公式`);
 
   const deck2x2 = page.locator('.home-method-deck[data-method="2x2"]');
   await expect(deck2x2).toBeVisible();
@@ -62,11 +63,13 @@ test('二阶：深色详情页双视图 2D 与大小同步的 3D，避开底栏�
   for (const fixture of FIXTURES) await checkDetail(page, fixture);
 });
 
-test('二阶：搜索命中 126 条，练习默认三阶 1211 条，切换二阶 126 条', async ({ page }) => {
+test('二阶：搜索命中 138 条，练习默认三阶 1211 条，切换二阶 126 条', async ({ page }) => {
   await page.goto('/');
   const search = page.getByRole('searchbox', { name: '搜索公式' });
   await search.fill('二阶');
-  await expect(page.locator('.home-results .case-card')).toHaveCount(126);
+  await expect(page.locator('.home-results .case-card')).toHaveCount(138);
+  await expect(page.locator('.home-results .case-card[href^="#/case/"]')).toHaveCount(126);
+  await expect(page.locator('.home-results .case-card[href^="#/set/puzzle/ortega/"]')).toHaveCount(12);
   await search.fill('EG-2 Diagonal');
   await expect(page.locator('.home-results .case-card[href="#/case/eg2-diag-1"]')).toHaveCount(1);
 

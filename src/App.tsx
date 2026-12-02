@@ -1,5 +1,5 @@
 import { type ReactNode, ViewTransition, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { HashRouter, Navigate, NavLink, Route, Routes, useLocation, useNavigate, useNavigationType } from 'react-router-dom';
+import { HashRouter, Navigate, NavLink, Route, Routes, useLocation, useNavigate, useNavigationType, useSearchParams } from 'react-router-dom';
 import { formulaTabTarget, isFormulaPath, shouldPopToFormula, tabLinkState } from './lib/nav';
 import { useScrollRestoration } from './lib/scrollRestoration';
 import { shouldShowUpdateNotice } from './lib/updateNotice';
@@ -13,6 +13,8 @@ import { MyCasesPage } from './pages/MyCasesPage';
 import { MY_CASE_FILTERS } from './lib/myCaseFilters';
 import { PracticePage } from './pages/PracticePage';
 import { PlayPage } from './pages/PlayPage';
+import { PuzzlePage } from './pages/PuzzlePage';
+import { PUZZLES } from './data/puzzleCatalog';
 import { SetPage } from './pages/SetPage';
 
 const icon = (path: ReactNode) => (
@@ -118,6 +120,13 @@ function subscribeMotion(notify: () => void) {
   media.addEventListener('change', notify);
   return () => media.removeEventListener('change', notify);
 }
+function PlayRoute() {
+  const [params, setParams] = useSearchParams();
+  const selected = PUZZLES.find(item => item.id === params.get('puzzle'));
+  return <PlayPage puzzle={selected?.id} startFormula={selected?.formulas.find(item => item.id === params.get('case'))} initialSize={params.get('size') === '2' ? 2 : 3}
+    onPuzzleChange={id => setParams(id ? { puzzle: id } : {}, { replace: true })} />;
+}
+
 function AnimatedRoutes() {
   const { pathname, key } = useLocation();
   const navigation = useNavigationType();
@@ -150,8 +159,9 @@ function AnimatedRoutes() {
           <Route path="/set/oll/lookup" element={<Navigate to="/set/oll" replace />} />
           <Route path="/set/:setId" element={<SetPage />} />
           <Route path="/set/4x4/:formulaId?" element={<FourByFourPage />} />
+          <Route path="/set/puzzle/:puzzleId/:formulaId?" element={<PuzzlePage />} />
           <Route path="/case/:caseId" element={<CasePage />} />
-          <Route path="/search" element={<PlayPage />} />
+          <Route path="/search" element={<PlayRoute />} />
           <Route path="/practice" element={<PracticePage />} />
           <Route path="/me" element={<MePage />} />
           {MY_CASE_FILTERS.map(list => <Route key={list.path} path={`/me/${list.path}`} element={<MyCasesPage list={list} />} />)}

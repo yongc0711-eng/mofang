@@ -1,0 +1,87 @@
+.clock-model { display: grid; gap: 10px; min-width: 0; }
+.clock-model p { margin: 0; }
+.clock-stage {
+  display: grid;
+  place-items: center;
+  min-height: 244px;
+  padding: 14px;
+  perspective: 760px;
+  border: 1px solid var(--stage-ring);
+  border-radius: var(--radius-card);
+  background: var(--stage);
+}
+.clock-solid {
+  position: relative;
+  width: min(100%, 234px);
+  aspect-ratio: 1;
+  transform-style: preserve-3d;
+  transform: rotateX(6deg) rotateY(-7deg);
+  transition: transform 260ms ease;
+}
+.clock-solid.clock-turned { transform: rotateX(6deg) rotateY(173deg); }
+.clock-face, .clock-rim {
+  position: absolute;
+  inset: 0;
+  border: 2px solid var(--border-strong);
+  border-radius: 20%;
+  background: var(--surface-3);
+}
+.clock-rim { background: var(--border-strong); }
+.clock-face {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  padding: 8%;
+  gap: 4%;
+  transform: translateZ(6px);
+  backface-visibility: hidden;
+}
+.clock-face.clock-back { transform: rotateY(180deg) translateZ(6px); background: var(--accent-soft); }
+.clock-dial {
+  display: grid;
+  place-items: center;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 50%;
+}
+.clock-dial svg { display: block; width: 100%; height: 100%; }
+.clock-dial path { fill: none; stroke: var(--muted); stroke-width: 1.5; }
+.clock-dial .clock-noon { stroke: var(--accent); stroke-width: 2.6; }
+.clock-dial .clock-hand { fill: var(--text); stroke: none; }
+.clock-pin {
+  position: absolute;
+  top: 35.4%;
+  left: 35.4%;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  transform: translate(-50%, -50%);
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+}
+.clock-pin[data-corner="1"], .clock-pin[data-corner="3"] { left: 64.6%; }
+.clock-pin[data-corner="2"], .clock-pin[data-corner="3"] { top: 64.6%; }
+.clock-pin::before {
+  content: '';
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid var(--muted);
+  background: var(--surface-2);
+}
+.clock-pin[data-raised="true"]::before {
+  width: 16px;
+  height: 16px;
+  border-color: var(--accent);
+  background: var(--accent);
+  box-shadow: 1px 2px 0 var(--border-strong);
+}
+.clock-summary { font-size: var(--fs-meta); font-variant-numeric: tabular-nums; }
+.clock-controls, .clock-wheels { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.clock-controls .btn, .clock-wheels .chip { min-height: 36px; }
+@media (prefers-reduced-motion: reduce) {
+  .clock-solid { transition: none; }
+}

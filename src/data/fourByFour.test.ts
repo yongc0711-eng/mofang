@@ -15,12 +15,16 @@ it('邻棱特殊起手只交换前、右顶棱的翼棱', () => {
   }
 });
 
-it('每一步保留全部 96 张贴纸，六面中心在起手时已完成，最后回到六面同色', () => {
+it('每一步保留全部 96 张贴纸，起手中心符合所处阶段，最后回到六面同色', () => {
   for (const [i, frames] of examples.entries()) {
     expect(frames).toHaveLength(FOUR_FORMULAS[i].alg.split(' ').length + 1);
     for (const face of FACES) {
       const start = faceOf(frames[0], face);
-      for (const pos of [5,6,9,10]) expect(start[pos]).toBe(face);
+      const centers = [5,6,9,10].map(pos => start[pos]).join('');
+      const id = FOUR_FORMULAS[i].id;
+      const expected = id === '4x4-center-single' ? { U: 'FUUU', F: 'FFFU' }
+        : id === '4x4-center-bar' ? { U: 'FUFU', F: 'FUFU' } : undefined;
+      expect(centers).toBe(expected && (face === 'U' || face === 'F') ? expected[face] : face.repeat(4));
       for (const frame of frames) expect(frame.filter(f => f === face)).toHaveLength(16);
       expect(faceOf(frames.at(-1)!, face)).toEqual(Array(16).fill(face));
     }

@@ -2,7 +2,11 @@ import { useContentReveal } from '../lib/useContentReveal';
 import { FormulaColors } from '../components/FormulaColors';
 import { browsePalette } from '../lib/colorScheme';
 import { useMemo } from 'react';
-import { useLocation } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
+import { COLLECTION_CASES, FORMULA_COLLECTIONS } from '../data/formulaCollections';
+import type { FormulaCollection } from '../data/formulaCollections';
+import type { PuzzleFormula } from '../data/puzzleCatalog';
+import { PuzzleFormulaLink } from '../components/PuzzleFormulaLink';
 import { FOUR_FORMULAS } from '../data/fourByFour';
 import { FourFormulaLink, FourThumbnail } from './FourByFourPage';
 import { useUiValue } from '../lib/uiState';
@@ -27,7 +31,9 @@ const SEARCH_SIZES = [
   { id: '2x2', label: '二阶' },
   { id: '3x3', label: '三阶' },
   { id: '4x4', label: '四阶' },
+  { id: 'extra', label: '其他器型' },
 ] as const;
+
 
 /** 每组用一个有代表性的情形做缩略图 */
 const COVER: Record<SetId, string> = {
@@ -53,6 +59,15 @@ const TWO_BY_TWO_SUMMARY: Partial<Record<SetId, string>> = {
   eg2: '底面完成 · 无底层同色边',
 };
 
+function ExtraSearchList({ items, memoryKey }: { items: { puzzle: FormulaCollection; formula: PuzzleFormula }[]; memoryKey: string }) {
+  const [limit, setLimit] = useUiValue(memoryKey, 36);
+  return <>
+    <div className="case-grid">{items.slice(0, limit).map(({ puzzle, formula }) =>
+      <PuzzleFormulaLink key={puzzle.id + '/' + formula.id} puzzle={puzzle} formula={formula} />)}</div>
+    {items.length > limit && <button className="btn" type="button" onClick={() => setLimit(limit + 36)}>显示更多公式（{Math.min(36, items.length - limit)} 条）</button>}
+  </>;
+}
+
 export function HomePage() {
   const { key } = useLocation();
   const [q, setQ] = useUiValue(`home:query:${key}`, '');
@@ -60,14 +75,24 @@ export function HomePage() {
   const user = useUserData();
   const query = q.trim();
   const matchesQuery = useMemo(() => query ? ALL_CASES.filter(c => matches(c, query, user)) : [], [query, user]);
-  const results = searchSize === '4x4' ? [] : searchSize === 'all' ? matchesQuery : matchesQuery.filter(c => is2x2Set(c.set) === (searchSize === '2x2'));
+  const results = searchSize === '4x4' || searchSize === 'extra' ? [] : searchSize === 'all' ? matchesQuery : matchesQuery.filter(c => is2x2Set(c.set) === (searchSize === '2x2'));
   const fourResults = query && (searchSize === 'all' || searchSize === '4x4') ? FOUR_FORMULAS.filter(c => {
     const labels = `四阶 4阶 4x4 4×4 降阶法 ${c.name} ${c.stage} ${c.aliases} ${c.id}`.toLowerCase();
     const fragment = squash(query);
     return query.toLowerCase().split(/\s+/).every(word => labels.includes(word)) ||
       (fragment.length > 0 && squash(c.alg).includes(fragment));
   }) : [];
-  const resultCount = results.length + fourResults.length;
+  const extraResults = useMemo(() => {
+    if (!query || searchSize === '3x3' || searchSize === '4x4') return [];
+    const words = query.toLowerCase().split(/\s+/);
+    const fragment = squash(query);
+    return FORMULA_COLLECTIONS.filter(puzzle => searchSize === 'all' || (puzzle.id === 'ortega') === (searchSize === '2x2')).flatMap(puzzle => puzzle.formulas.filter(formula => {
+      const labels = [puzzle.name, puzzle.id, puzzle.aliases, formula.name, formula.stage, formula.id].join(' ').toLowerCase();
+      const byName = words.every(word => /^[a-z]$/.test(word) ? labels.split(/[^a-z0-9]+/).includes(word) : labels.includes(word));
+      return byName || (fragment.length > 0 && squash(formula.alg).includes(fragment));
+    }).map(formula => ({ puzzle, formula })));
+  }, [query, searchSize]);
+  const resultCount = results.length + fourResults.length + extraResults.length;
   const changeQuery = (value: string) => {
     setQ(value);
     if (!value.trim()) setSearchSize('all');
@@ -75,7 +100,8 @@ export function HomePage() {
   const resultMotion = useContentReveal<HTMLDivElement>(query ? searchSize : '');
   const prefs = useDevicePrefs();
   const fourMastered = FOUR_FORMULAS.filter(c => statusOf(c, user) === 'mastered').length;
-  const mastered = ALL_CASES.filter((c) => statusOf(c, user) === 'mastered').length + fourMastered;
+  const mastered = ALL_CASES.filter((c) => statusOf(c, user) === 'mastered').length + fourMastered
+    + COLLECTION_CASES.filter(c => statusOf(c, user) === 'mastered').length;
   const renderDeck = (method: (typeof METHODS)[number]) => {
     const items = SETS.filter((set) => set.method === method.id).map((set) => {
       const cover = getCase(COVER[set.id]) ?? set.cases[0];
@@ -96,7 +122,7 @@ export function HomePage() {
       <header className="home-head">
         <h1 className="page-title">魔方公式</h1>
         <p className="muted small">
-          共 {ALL_CASES.length + FOUR_FORMULAS.length} 条公式，已掌握 {mastered} 条
+          共 {ALL_CASES.length + FOUR_FORMULAS.length + COLLECTION_CASES.length} 条公式，已掌握 {mastered} 条
         </p>
         <div className="home-search-row">
           <input
@@ -128,6 +154,7 @@ export function HomePage() {
             {!resultCount && <p className="empty">没有匹配的公式</p>}
             {fourResults.map(c => <FourFormulaLink key={c.id} formula={c} />)}
             <CaseList cases={results} memoryKey={`search-limit:${key}`} filterKey={JSON.stringify([query, searchSize])} />
+            {extraResults.length > 0 && <ExtraSearchList key={query + searchSize} items={extraResults} memoryKey={`extra-results:${key}:${query}:${searchSize}`} />}
           </div>
         </section>
       )}
@@ -136,10 +163,17 @@ export function HomePage() {
         <div className="home-decks">
           {ORDERED_METHODS.map(renderDeck)}
           <HomeMethodDeck method="4x4" name="四阶" items={[{
-            id: '4x4', name: '降阶法', description: '配棱 · OLL 特殊 · PLL 特殊', total: FOUR_FORMULAS.length, done: fourMastered,
+            id: '4x4', name: '降阶法', description: '拼中心 · 配棱 · 顶层特殊', total: FOUR_FORMULAS.length, done: fourMastered,
             diagram: <div className="diagram"><FourThumbnail formula={FOUR_FORMULAS[0]} /></div>,
           }]} />
         </div>
+      </section>
+      <section className="puzzle-library" aria-labelledby="puzzle-library-title">
+        <h2 id="puzzle-library-title">更多器型与解法</h2>
+        <div className="puzzle-directory">{FORMULA_COLLECTIONS.map(puzzle =>
+          <Link key={puzzle.id} to={`/set/puzzle/${puzzle.id}`}>
+            <span><strong>{puzzle.name}</strong><small>{puzzle.formulas.length} 条公式</small></span><span aria-hidden="true">›</span>
+          </Link>)}</div>
       </section>
     </div>
   );

@@ -101,6 +101,7 @@ export function FourByFourPage() {
     {formula ? <Demonstration key={formula.id} formula={formula} /> : formulaId ? <p>找不到这个四阶公式。</p> : <>
       <h1 className="page-title">四阶降阶法</h1>
       <p className="muted">先拼好六面中心，再配齐十二组棱。随后按三阶还原，遇到顶层特殊情况时使用对应公式。</p>
+      <a className="link-btn puzzle-source" href="https://jperm.net/4x4" target="_blank" rel="noreferrer">四阶降阶法教程 ↗</a>
       <p className="set-advanced"><Link className="chip" to="/practice?set=4x4">练习四阶降阶法</Link></p>
       <div className="case-grid">{FOUR_FORMULAS.map(item => <FourFormulaLink key={item.id} formula={item} />)}</div>
     </>}

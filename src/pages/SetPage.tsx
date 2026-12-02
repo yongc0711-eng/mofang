@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { CaseList } from '../components/CaseList';
 import { CategoryPicker } from '../components/CategoryPicker';
+import { FourLookGuide } from '../components/FourLookGuide';
 import { getSet, METHODS } from '../data';
 import { getUi, setUi } from '../lib/uiState';
 import { STATUS_LABEL, statusOf, useUserData } from '../store/userStore';
@@ -54,7 +55,9 @@ export function SetPage() {
           {set.name} <span className="muted title-note">{set.description}</span>
         </h1>
       </header>
+      {(set.id === 'oll' || set.id === 'pll') && <FourLookGuide key={set.id} set={set.id} />}
       {set.method === '2x2' && <p className="set-advanced"><Link className="chip" to={`/practice?set=${set.id}`}>练习 {set.name}</Link></p>}
+      {set.method === '2x2' && <p className="set-advanced"><Link className="link-btn" to="/set/puzzle/ortega">二阶 Ortega · 两步还原</Link></p>}
       {set.id === 'zbls' && (
         <div className="set-advanced">
           <Link className="chip" to="/practice?set=zbls">练习 ZBLS</Link>
@@ -98,7 +101,7 @@ export function SetPage() {
   );
 }
 
-function NotFound() {
+export function NotFound() {
   return (
     <div className="page">
       <p className="empty">

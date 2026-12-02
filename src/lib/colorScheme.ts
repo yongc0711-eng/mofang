@@ -119,7 +119,7 @@ export function isRouxSet(setId: string): boolean {
 }
 export function browsePalette(c: { set: string }, prefs: Partial<BrowseColors> & { bottomColor: BottomColor }): Palette {
   const colors = cleanBrowse(prefs, prefs.bottomColor);
-  return ['cll', 'eg1', 'eg2'].includes(c.set) ? bottomPalette(colors.twoByTwo!.bottomColor) : isRouxSet(c.set) ? rouxPalette(colors.roux) : bottomPalette(colors.cfop.bottomColor);
+  return ['cll', 'eg1', 'eg2', 'ortega'].includes(c.set) ? bottomPalette(colors.twoByTwo!.bottomColor) : isRouxSet(c.set) ? rouxPalette(colors.roux) : bottomPalette(colors.cfop.bottomColor);
 }
 /** Physical white-up, green-front sandbox frame, independent of browsing/legacy prefs. */
 export const SANDBOX_PALETTE: Palette = Object.freeze({ U: 'D', D: 'U', F: 'F', B: 'B', R: 'L', L: 'R' });
