@@ -1,5 +1,7 @@
 # 任务
 
+- [练习设置与计时界面](tasks/practice-layout-refresh.md) · 首屏直接开练，按需展开筛选，准备、计时和成绩各有明确的阅读顺序。
+
 - [试转器型折叠菜单](tasks/trial-puzzle-picker.md) · 点击当前器型切换二至七阶或异形，模型与转法键盘保持原位。
 
 - [公式库界面与阅读改版](tasks/library-interface-refresh.md) · 首页图解封面、整组搜索、放大与复制公式、统一常用操作图标。

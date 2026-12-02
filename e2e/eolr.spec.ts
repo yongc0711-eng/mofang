@@ -1,3 +1,4 @@
+import { openPracticeRange } from './practice-range';
 import { test, expect } from '@playwright/test';
 
 test('EOLR 接续保持当前帧与进度，短/完整公式同起手，首屏控制不遮挡', async ({ page }) => {
@@ -50,6 +51,7 @@ test('EOLR 列表 20 个 BAD CASE、LSE 双向入口与独立练习范围', asyn
   await expect(page.locator('.case-card-bad')).toHaveCount(20);
   await expect(page.locator('.case-card-bad .tag')).toHaveText(Array(20).fill('BAD CASE'));
   await page.getByRole('link', { name: '练习 EOLR', exact: true }).click();
+  await openPracticeRange(page);
   await expect(page.getByRole('group', { name: '选择公式组', exact: true }).getByRole('button', { name: 'EOLR', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('.practice-start')).toContainText('范围内共 51 个情形');
   await page.goto('/#/case/eolr-4-0-1');

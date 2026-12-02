@@ -1,3 +1,4 @@
+import { openPracticeRange } from './practice-range';
 import { test, expect, type Page } from '@playwright/test';
 import { verifySetup2 } from '../src/lib/practice2';
 
@@ -13,6 +14,7 @@ for (const scheme of ['light', 'dark'] as const) {
     const scope = page.getByRole('group', { name: '选择公式组', exact: true });
     await expect(page.locator('.practice-start')).toContainText('1211 个情形');
     await sizes.getByRole('button', { name: '二阶', exact: true }).click();
+    await openPracticeRange(page);
     await expect(scope.getByRole('button')).toHaveText(['CLL', 'EG-1', 'EG-2']);
     await expect(page.locator('.practice-start')).toContainText('126 个情形');
     await scope.getByRole('button', { name: 'EG-1', exact: true }).click();
@@ -30,6 +32,7 @@ for (const scheme of ['light', 'dark'] as const) {
     await page.keyboard.press('Escape');
     await expect(page.locator('#practice-colors')).toBeFocused();
     await sizes.getByRole('button', { name: '三阶', exact: true }).click();
+    await openPracticeRange(page);
     await expect(scope.getByRole('button')).toHaveCount(11);
     await expect(page.locator('.practice-start')).toContainText('1211 个情形');
     await page.locator('#practice-colors').click();

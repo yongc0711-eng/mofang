@@ -1219,25 +1219,9 @@ main { padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 16px); 
 .color-dialog-tabs [aria-selected="true"] { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); font-weight: 650; }
 
 /* —— 练习设置 & 计时器 —— */
-.practice-setup > .page-title, .profile-page > .page-title {
+.profile-page > .page-title {
   font-size: clamp(1.7rem, 6vw, 2.3rem); font-weight: 760; letter-spacing: -0.04em; line-height: 1.2;
 }
-.practice-settings-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
-.practice-size { width: min(48vw, 186px); flex: none; }
-.practice-setup .practice-start {
-  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px;
-  margin: 0 0 12px; padding: 16px;
-  background: var(--surface); color: var(--text);
-  border: 1px solid var(--border); border-radius: var(--radius-card);
-}
-.practice-pool { margin: 0 0 3px; font-size: clamp(1.1rem, 4.2vw, 1.35rem); font-weight: 760; letter-spacing: -0.02em; line-height: 1.3; font-variant-numeric: tabular-nums; }
-.practice-start .small { font-size: 0.78rem; color: var(--muted); }
-.practice-setup .practice-start .btn-big {
-  display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 16px;
-  border: 0; border-radius: var(--radius-control); background: var(--accent); color: var(--on-accent);
-  box-shadow: none; font-size: 0.9rem; font-weight: 650; white-space: nowrap;
-}
-.practice-start .btn-big::after { content: ''; width: 6px; height: 6px; border: solid currentColor; border-width: 1.6px 1.6px 0 0; transform: rotate(45deg); }
 
 /* 练习设置与我的页面统一使用独立卡片面板 */
 .tool-panel {
@@ -1246,7 +1230,7 @@ main { padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 16px); 
 }
 .tool-panel h2, .profile-progress h2 { margin: 0 0 10px; font-size: 0.95rem; font-weight: 700; }
 .tool-panel .button-row:last-child, .tool-panel .chips:last-child { margin-bottom: 0; }
-.practice-options, .profile-settings { display: grid; align-items: start; }
+.profile-settings { display: grid; align-items: start; }
 .practice-options .chips { flex-wrap: wrap; overflow: visible; gap: 6px; padding-bottom: 4px; }
 .practice-options .chip { padding-inline: 12px; border-radius: 999px; }
 .practice-options .chip-on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 650; }
@@ -1254,13 +1238,10 @@ main { padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 16px); 
   .practice-options .practice-status { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 3px; }
   .practice-status .chip { padding-inline: 1px; font-size: 0.75rem; }
 }
-.practice-options .tool-panel > div > h2 { margin-top: 16px; }
 .practice-options .button-row { margin: 0; }
-.scope-off { opacity: 0.45; }
 .practice-mode-option { display: flex; align-items: center; gap: 12px; min-height: 44px; cursor: pointer; }
 .practice-mode-option input { width: 20px; height: 20px; flex: none; margin: 0; accent-color: var(--accent); }
 .practice-mode-option small { display: block; }
-.practice-pick .practice-mode-option { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); }
 .practice-pick .btn, .profile-settings .btn { background: var(--surface-2); border-color: var(--border); color: var(--text); }
 .practice-pick .btn:active, .profile-settings .btn:active { background: var(--surface-3); }
 
@@ -1407,15 +1388,10 @@ main { padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 16px); 
 
 @media (min-width: 800px) {
   .profile-progress { padding: 20px; }
-  .practice-setup .practice-start { padding: 20px; }
-  .practice-setup, .profile-page {
+  .profile-page {
     display: grid; grid-template-columns: minmax(240px, 0.85fr) minmax(0, 1.4fr); gap: 16px 32px; align-items: start;
   }
-  .practice-setup > .page-title, .profile-page > .page-title { grid-column: 1 / -1; margin: 0; }
-  .practice-setup .practice-settings-head { grid-column: 2; grid-row: 2; margin: 0; }
-  .practice-setup .practice-start { grid-column: 1; grid-row: 2 / 4; grid-template-columns: 1fr; gap: 20px; }
-  .practice-setup .practice-start .btn-big { justify-self: start; }
-  .practice-setup .practice-options { grid-column: 2; grid-template-columns: 1fr; }
+  .profile-page > .page-title { grid-column: 1 / -1; margin: 0; }
   .profile-settings { grid-template-columns: 1fr; }
 }
 

@@ -1,5 +1,6 @@
 import { useState, type Dispatch, type SetStateAction } from 'react';
 import { ColorDialog } from './ColorDialog';
+import { AppIcon } from './AppIcon';
 import { BOTTOM_COLORS, PAIRS, validPairs } from '../lib/colorScheme';
 import { COLOR_LABEL, COLOR_VAR } from '../lib/colorNames';
 import { togglePoolBottom, togglePoolPair, type PracticeColorPools } from '../lib/practiceColors';
@@ -49,7 +50,11 @@ export function PracticeColorsDialog({ colorPools, onChange, size = 3 }: {
 }) {
   const [open, setOpen] = useState(false);
   return <>
-    <button type="button" className="chip color-dialog-entry" id="practice-colors" aria-haspopup="dialog" aria-expanded={open} onClick={e => { e.currentTarget.focus(); setOpen(true); }}>练习配色</button>
+    <button type="button" className="practice-colors-entry" id="practice-colors" aria-label="练习配色"
+      aria-haspopup="dialog" aria-expanded={open} onClick={e => { e.currentTarget.focus(); setOpen(true); }}>
+      <AppIcon name="palette" size={18} /><strong>练习配色</strong>
+      <small>{size === 2 ? '二阶底色' : 'CFOP / Roux'}</small><AppIcon name="chevron-right" size={15} />
+    </button>
     <ColorDialog open={open} methods={size === 2 ? ['2x2'] : ['cfop', 'roux']} title="练习配色" onClose={() => setOpen(false)}>{method => <PracticeColorPanel method={method} colorPools={colorPools} onChange={onChange} />}</ColorDialog>
   </>;
 }

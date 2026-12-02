@@ -1,3 +1,4 @@
+import { openPracticeRange } from './practice-range';
 import { expect, test } from '@playwright/test';
 
 test.beforeEach(async ({ page }) => {
@@ -48,6 +49,7 @@ test('两个状态的练习入口按当前阶数和学习状态预选', async ({
     await page.getByRole('group', { name: '魔方阶数' }).getByRole('button', { name: size, exact: true }).click();
     await page.getByRole('link', { name: `练习${label}`, exact: true }).click();
     await expect(page.getByRole('group', { name: '魔方阶数' }).getByRole('button', { name: size, exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await openPracticeRange(page);
     await expect(page.getByRole('group', { name: '按学习状态筛选' }).getByRole('button', { name: label, exact: true })).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('.practice-start')).toContainText('范围内共 1 个情形');
   }

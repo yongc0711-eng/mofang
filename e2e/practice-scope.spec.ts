@@ -1,3 +1,4 @@
+import { openPracticeRange, practiceRange } from './practice-range';
 import { test, expect, type Page } from '@playwright/test';
 import { getCase } from '../src/data';
 import { caseState } from '../src/lib/cases';
@@ -20,9 +21,60 @@ async function expectCount(page: Page, count: number) {
   await expect(page.locator('.practice-start')).toContainText(`范围内共 ${count} 个情形`);
 }
 
+test('练习设置默认收起筛选，键盘展开后可选组，收起并切阶仍保留范围', async ({ page }) => {
+  await page.goto('/#/practice?set=pll');
+  const range = practiceRange(page);
+  const start = page.getByRole('button', { name: '开始练习', exact: true });
+  const sets = page.getByRole('group', { name: '选择公式组', exact: true });
+  const summary = page.locator('.practice-scope-summary');
+  await expect(range).toHaveAttribute('aria-expanded', 'false');
+  await expect(sets).toBeHidden();
+  await expect(summary).toBeVisible();
+  await expect(summary).toContainText('PLL');
+  await expectCount(page, 21);
+  await expect(start).toBeInViewport();
+  await expect(start).toBeEnabled();
+  await expect(chooseCases(page)).toBeVisible();
+  await expect(page.getByRole('checkbox', { name: /自己认题/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: '练习配色', exact: true })).toBeVisible();
+
+  await range.press('Enter');
+  await expect(range).toHaveAttribute('aria-expanded', 'true');
+  await expect(set(page, 'PLL')).toHaveAttribute('aria-pressed', 'true');
+  await group(page, '只换棱').click();
+  await status(page, '收藏').click();
+  await range.press('Space');
+  await expect(sets).toBeHidden();
+  await expect(summary).toContainText('只换棱');
+  await expect(summary).toContainText('收藏');
+  await expectCount(page, 0);
+  const feedback = page.locator('.practice-suggestion');
+  await expect(feedback).toBeVisible();
+  await expect(feedback).toContainText(/调整|更换/);
+  await expect(start).toBeDisabled();
+
+  await chooseCases(page).click();
+  await picked(page, 'Aa').click();
+  await expect(summary).toContainText('手选 1 个情形');
+  await expectCount(page, 1);
+  await expect(start).toBeEnabled();
+  await size(page, '二阶').click();
+  await expectCount(page, 126);
+  await expect(summary).not.toContainText('手选');
+  await size(page, '三阶').click();
+  await expectCount(page, 1);
+  await expect(summary).toContainText('手选 1 个情形');
+  await clearCases(page).click();
+  await expectCount(page, 0);
+  await openPracticeRange(page);
+  await expect(group(page, '只换棱')).toHaveAttribute('aria-pressed', 'true');
+  await expect(status(page, '收藏')).toHaveAttribute('aria-pressed', 'true');
+});
+
 test('ZBLS 可按最后一对的 F2L 类型选题、刷新同一打乱并记录用时', async ({ page }) => {
   await page.goto('/#/set/zbls');
   await page.getByRole('link', { name: '练习 ZBLS', exact: true }).click();
+  await openPracticeRange(page);
   await expect(set(page, 'ZBLS')).toHaveAttribute('aria-pressed', 'true');
   await expectCount(page, 302);
   await group(page, 'F2L 1').click();
@@ -64,6 +116,7 @@ test('ZBLS 可按最后一对的 F2L 类型选题、刷新同一打乱并记录�
 
 test('ZBLL 组练习可按角形筛选，刷新后保留同一打乱与范围', async ({ page }) => {
   await page.goto('/#/practice?set=zbll');
+  await openPracticeRange(page);
   await expect(set(page, 'ZBLL')).toHaveAttribute('aria-pressed', 'true');
   await expectCount(page, 472);
   await group(page, 'T').click();
@@ -85,6 +138,7 @@ test('ZBLL 组练习可按角形筛选，刷新后保留同一打乱与范围', 
 
 test('切换阶数与离开页面后各自恢复公式组、分组、学习状态和手选情形', async ({ page }) => {
   await page.goto('/#/practice');
+  await openPracticeRange(page);
   await set(page, 'PLL').click();
   await group(page, '只换棱').click();
   await status(page, '未学').click();
@@ -95,6 +149,7 @@ test('切换阶数与离开页面后各自恢复公式组、分组、学习状�
 
   await size(page, '二阶').click();
   await expectCount(page, 126);
+  await openPracticeRange(page);
   await expect(status(page, '全部')).toHaveAttribute('aria-pressed', 'true');
   await set(page, 'EG-1').click();
   await group(page, 'H').click();
@@ -106,6 +161,7 @@ test('切换阶数与离开页面后各自恢复公式组、分组、学习状�
   await expectCount(page, 2);
 
   await size(page, '三阶').click();
+  await openPracticeRange(page);
   await expect(set(page, 'PLL')).toHaveAttribute('aria-pressed', 'true');
   await expect(group(page, '只换棱')).toHaveAttribute('aria-pressed', 'true');
   await expect(status(page, '未学')).toHaveAttribute('aria-pressed', 'true');
@@ -118,6 +174,7 @@ test('切换阶数与离开页面后各自恢复公式组、分组、学习状�
   await page.getByRole('link', { name: '我的', exact: true }).click();
   await page.getByRole('link', { name: '练习', exact: true }).click();
   await expect(size(page, '二阶')).toHaveAttribute('aria-pressed', 'true');
+  await openPracticeRange(page);
   await expect(set(page, 'EG-1')).toHaveAttribute('aria-pressed', 'true');
   await expect(group(page, 'H')).toHaveAttribute('aria-pressed', 'true');
   await expect(status(page, '收藏')).toHaveAttribute('aria-pressed', 'true');
@@ -133,6 +190,7 @@ test('切换阶数与离开页面后各自恢复公式组、分组、学习状�
 test('组页直达只改对应阶数，详情返回保留后来切换的范围', async ({ page }) => {
   await page.goto('/#/practice');
   await size(page, '二阶').click();
+  await openPracticeRange(page);
   await set(page, 'EG-1').click();
   await group(page, 'H').click();
   await chooseCases(page).click();
@@ -142,9 +200,11 @@ test('组页直达只改对应阶数，详情返回保留后来切换的范围',
   await page.goto('/#/set/eolr');
   await page.getByRole('link', { name: '练习 EOLR', exact: true }).click();
   await expect(size(page, '三阶')).toHaveAttribute('aria-pressed', 'true');
+  await openPracticeRange(page);
   await expect(set(page, 'EOLR')).toHaveAttribute('aria-pressed', 'true');
   await expectCount(page, 51);
   await size(page, '二阶').click();
+  await openPracticeRange(page);
   await expect(set(page, 'EG-1')).toHaveAttribute('aria-pressed', 'true');
   await expect(group(page, 'H')).toHaveAttribute('aria-pressed', 'true');
   await expectCount(page, 1);
@@ -165,6 +225,7 @@ test('组页直达只改对应阶数，详情返回保留后来切换的范围',
   await expect(picked(page, 'EG-1 H 1')).toHaveAttribute('aria-pressed', 'true');
   await expectCount(page, 1);
   await size(page, '三阶').click();
+  await openPracticeRange(page);
   await expect(set(page, 'EOLR')).toHaveAttribute('aria-pressed', 'true');
   await expectCount(page, 51);
 });

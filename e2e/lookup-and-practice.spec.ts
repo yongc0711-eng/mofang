@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { openPracticeRange } from './practice-range';
 import { getCase } from '../src/data';
 import { caseState } from '../src/lib/cases';
 import { caseState2 } from '../src/lib/cases2';
@@ -6,6 +7,21 @@ import type { PracticeSession } from '../src/lib/practiceSession';
 
 const savedSession = (page: Page): Promise<PracticeSession | null> => page.evaluate(() =>
   JSON.parse(localStorage.getItem('mofang.practice.v1') ?? 'null'));
+
+test('查看打乱来源不会启动计时，收起后仍可用空格开练', async ({ page }) => {
+  await page.goto('/#/practice?case=pll-t');
+  const practice = page.locator('.practice');
+  const source = practice.locator('.session-source');
+  const summary = source.locator('summary');
+  await expect(practice).toHaveAttribute('data-phase', 'ready');
+  await summary.press('Space');
+  await expect(source).toHaveAttribute('open', '');
+  await expect(practice).toHaveAttribute('data-phase', 'ready');
+  await summary.press('Enter');
+  await expect(source.locator('p')).toBeHidden();
+  await practice.locator('.practice-pad').press('Space');
+  await expect(practice).toHaveAttribute('data-phase', 'running');
+});
 
 test('从搜索结果详情返回时保留关键词、阶数和离开位置', async ({ page }) => {
   await page.goto('/');
@@ -165,6 +181,8 @@ test('详情开练允许继续已有练习或明确换题，原有选题范围�
   await expect.poll(async () => (await savedSession(page))?.poolIds).toEqual(['oll-2']);
   await page.getByRole('button', { name: '‹ 结束' }).click();
   await page.getByRole('navigation').getByRole('link', { name: '练习' }).click();
+  await expect(page.locator('.practice-scope-summary')).toHaveText('EG-1');
+  await openPracticeRange(page);
   await expect(page.getByRole('button', { name: 'EG-1', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByText(/范围内共 42 个情形/)).toBeVisible();
 });

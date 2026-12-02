@@ -1,3 +1,4 @@
+import { openPracticeRange } from './practice-range';
 import { test, expect } from '@playwright/test';
 
 for (const fixture of [
@@ -50,6 +51,7 @@ test(`${fixture.set.toUpperCase()}：浅深色列表、分类、详情和播放�
 
 test(`${fixture.set.toUpperCase()}：练习选择、求解生成、计时与原情形链接`, async ({ page }) => {
   await page.goto('/#/practice');
+  await openPracticeRange(page);
   await page.getByRole('group', { name: '选择公式组', exact: true }).getByRole('button', { name: fixture.set.toUpperCase(), exact: true }).click();
   await expect(page.locator('.practice-start')).toContainText(`范围内共 ${fixture.count} 个情形`);
   await page.getByRole('button', { name: '选择情形', exact: true }).click();

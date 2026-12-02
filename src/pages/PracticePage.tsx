@@ -57,6 +57,8 @@ import {
   useUserData,
 } from '../store/userStore';
 import { type AlgCase, type CaseSet, type LearnStatus } from '../types';
+import './practiceSetup.css';
+import './practiceSession.css';
 
 type StatusFilter = 'all' | 'favorite' | LearnStatus;
 const FILTERS: { id: StatusFilter; label: string }[] = [
@@ -227,6 +229,7 @@ function PracticeSettings() {
     setSelection(current => selectRequestedScope(current, validRequested, directFilter, directSize, requestChain));
   }, [requestKey, validRequested, directFilter, directSize, requestChain]);
   const { size, scopes } = selection;
+  const [scopeOpen, setScopeOpen] = useState(false);
   const optionsMotion = useContentReveal<HTMLDivElement>(size);
   const { sets, group, filter, picked, showPicker } = scopes[size];
   const [colorPools, setColorPools] = useState(() => initializeColorPools(saved, prefs));
@@ -286,10 +289,26 @@ function PracticeSettings() {
     );
   }
 
+  const setNames = availableSets.filter(set => sets.includes(set.id)).map(set => set.name);
+  const statusLabel = FILTERS.find(item => item.id === filter)!.label;
+  const setSummary = setNames.length > 2 ? `${setNames.slice(0, 2).join('、')} 等 ${setNames.length} 组` : setNames.join('、') || '全部公式组';
+  const scopeSummary = [
+    picked.length ? `手选 ${picked.length} 个情形` : setSummary,
+    !picked.length && group !== '全部' && group,
+    !picked.length && filter !== 'all' && statusLabel,
+    useChain && 'ZB 连练',
+  ].filter(Boolean).join(' · ');
+  function trainingTitle() {
+    if (useChain) return 'ZBLS → ZBLL 连练';
+    if (picked.length) return '自选情形练习';
+    if (setNames.length === 1) return setNames[0] + ' 专练';
+    if (filter !== 'all') return statusLabel + '专项练习';
+    return SIZE_NAME[size] + (sets.length ? '组合练习' : '综合练习');
+  }
   return (
     <div className="page practice-setup">
-      <h1 className="page-title">练习</h1>
-      <div className="practice-settings-head">
+      <header className="practice-settings-head">
+        <h1 className="page-title">练习</h1>
         <div className="segmented practice-size" role="group" aria-label="魔方阶数">
           <span className="seg-thumb" aria-hidden="true" style={{ transform: `translateX(${([3, 2, 4] as const).indexOf(size) * 100}%)` }} />
           {([3, 2, 4] as const).map(n => <button type="button" key={n} className={size === n ? 'seg-on' : ''} aria-pressed={size === n}
@@ -297,70 +316,83 @@ function PracticeSettings() {
             {SIZE_NAME[n]}
           </button>)}
         </div>
-        {size !== 4 && <PracticeColorsDialog key={size} size={size} colorPools={colorPools} onChange={setColorPools} />}
-      </div>
+      </header>
 
-      <div className="practice-start">
-        <div>
+      <section className="practice-start" aria-labelledby="practice-session-title">
+        <div className="practice-start-heading">
+          <h2 id="practice-session-title" className="practice-session-title">{trainingTitle()}</h2>
           <p className="practice-pool">范围内共 {useChain ? zbPool.length : pool.length} 个情形</p>
-          <p className="small">{useChain ? 'ZBLS 首段与顶层接续分别计时。' : '优先出“学习中”和用时最慢的。'}</p>
+          <AppIcon name="timer" size={56} className="practice-start-clock" />
         </div>
-        <button className="btn btn-big" disabled={pool.length === 0} onClick={() => setPracticing(true)}>
-          开始练习
+        <p className="practice-suggestion">{pool.length === 0 ? '当前范围没有可练的情形，可调整公式组或学习状态。' :
+          useChain ? '首段和顶层分别计时。' : '优先练习学习中及耗时较长的情形。'}</p>
+        <button type="button" className="btn btn-big" disabled={pool.length === 0} onClick={() => setPracticing(true)}>
+          <AppIcon name="play" size={16} />开始练习
         </button>
-      </div>
+      </section>
       <div ref={optionsMotion} className="practice-options">
-        <section className="tool-panel">
-          <h2>公式组</h2>
-          <div className="chips" role="group" aria-label="选择公式组">
-            {availableSets.map((s) => (
-              <button key={s.id} className={`chip ${sets.includes(s.id) ? 'chip-on' : ''}`} aria-pressed={sets.includes(s.id)} onClick={() => toggleSet(s.id)}>
-                {s.name}
-              </button>
-            ))}
-          </div>
-          <p className="muted small">不选就是当前阶数的全部公式组</p>
-          {size === 3 && zbPool.length > 0 && <label className="practice-mode-option">
-            <input type="checkbox" checked={useChain} onChange={e => {
-              const checked = e.target.checked;
-              updateScope(() => ({ chain: checked }));
-            }} />
-            <span><strong>ZBLS → ZBLL 连练</strong><small className="muted">从范围内选 ZBLS，接着解同一颗魔方的顶层。</small></span>
-          </label>}
-
-          <div className={picked.length ? 'scope-off' : ''}>
-            {/* 分组只有在单个公式组里才有意义，多个组混在一起时标签太多 */}
-            {sets.length === 1 && groups.length > 1 && (
-              <>
-                <h2>分组</h2>
-                <div className="chips wrap" role="group" aria-label="按分组筛选">
-                  {['全部', ...groups].map((g) => (
-                    <button key={g} className={`chip ${group === g ? 'chip-on' : ''}`} aria-pressed={group === g} onClick={() => updateScope(() => ({ group: g }))}>
-                      {g}
-                    </button>
-                  ))}
-                </div>
-              </>
-            )}
-            <h2>学习状态</h2>
-            <div className="chips practice-status" role="group" aria-label="按学习状态筛选">
-              {FILTERS.map((f) => (
-                <button key={f.id} className={`chip ${filter === f.id ? 'chip-on' : ''}`} aria-pressed={filter === f.id} onClick={() => updateScope(() => ({ filter: f.id }))}>
-                  {f.label}
+        <section className="practice-scope">
+          <button type="button" className="practice-scope-toggle" aria-label="练习范围"
+            aria-expanded={scopeOpen} aria-controls="practice-scope-fields" aria-describedby="practice-scope-summary"
+            onClick={() => setScopeOpen(value => !value)}>
+            <AppIcon name="filter" size={18} /><strong>练习范围</strong>
+            <small className="practice-scope-summary" id="practice-scope-summary">{scopeSummary}</small>
+            <AppIcon name="chevron-down" size={15} />
+          </button>
+          <div id="practice-scope-fields" className="practice-scope-fields" hidden={!scopeOpen}>
+            <h2>公式组</h2>
+            <div className="chips" role="group" aria-label="选择公式组">
+              {availableSets.map((s) => (
+                <button key={s.id} className={`chip ${sets.includes(s.id) ? 'chip-on' : ''}`} aria-pressed={sets.includes(s.id)} onClick={() => toggleSet(s.id)}>
+                  {s.name}
                 </button>
               ))}
             </div>
+            <p className="practice-field-note">可多选，留空时练全部公式组。</p>
+            {size === 3 && zbPool.length > 0 && <label className="practice-mode-option">
+              <input type="checkbox" checked={useChain} onChange={e => {
+                const checked = e.target.checked;
+                updateScope(() => ({ chain: checked }));
+              }} />
+              <span><strong>ZBLS → ZBLL 连练</strong><small className="muted">从范围内选 ZBLS，接着解同一颗魔方的顶层。</small></span>
+            </label>}
+
+            <div>
+              {picked.length > 0 && <p className="practice-field-note">当前按手选情形出题。清空手选后，这里的筛选会生效。</p>}
+              {/* 分组只有在单个公式组里才有意义，多个组混在一起时标签太多 */}
+              {sets.length === 1 && groups.length > 1 && (
+                <>
+                  <h2>分组</h2>
+                  <div className="chips wrap" role="group" aria-label="按分组筛选">
+                    {['全部', ...groups].map((g) => (
+                      <button key={g} className={`chip ${group === g ? 'chip-on' : ''}`} aria-pressed={group === g} onClick={() => updateScope(() => ({ group: g }))}>
+                        {g}
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )}
+              <h2>学习状态</h2>
+              <div className="chips practice-status" role="group" aria-label="按学习状态筛选">
+                {FILTERS.map((f) => (
+                  <button key={f.id} className={`chip ${filter === f.id ? 'chip-on' : ''}`} aria-pressed={filter === f.id} onClick={() => updateScope(() => ({ filter: f.id }))}>
+                    {f.label}
+                  </button>
+                ))}
+              </div>
+            </div>
           </div>
         </section>
-        <section className="tool-panel practice-pick">
+        <section className="practice-pick" aria-label="手选情形与练习单">
           <PracticeLists key={size} size={size} candidates={candidates} picked={picked} open={showPicker}
             onToggle={() => updateScope(scope => ({ showPicker: !scope.showPicker }))}
             onClear={() => updateScope(() => ({ picked: [] }))} onPick={togglePick} onLoad={(list, start) => {
               updateScope(() => ({ ...defaultFilters(), picked: list.caseIds, showPicker: true, chain: false }));
               if (start) setPracticing(true);
             }} />
-          <SelfRecognitionOption />
         </section>
+        <SelfRecognitionOption />
+        {size !== 4 && <PracticeColorsDialog key={size} size={size} colorPools={colorPools} onChange={setColorPools} />}
       </div>
     </div>
   );
@@ -657,10 +689,13 @@ function Session({
   }, [advance, phase, question]);
 
   if (!question) return (
-    <div className="practice">
-      <button type="button" className="back" onClick={finish} aria-label="‹ 结束"><AppIcon name="chevron-left" size={15} />结束</button>
-      <p role={preparationError ? 'alert' : 'status'}>{preparationError ? '准备失败：' + preparationError : '正在准备训练打乱…'}</p>
-      {preparationError && <button className="btn" onClick={() => setAttempt((n) => n + 1)}>重试</button>}
+    <div className="practice practice-session">
+      <div className="practice-bar"><button type="button" className="back" onClick={finish} aria-label="‹ 结束"><AppIcon name="chevron-left" size={15} />结束</button></div>
+      <div className="session-loading">
+        {!preparationError && <span className="spinner" aria-hidden="true" />}
+        <p role={preparationError ? 'alert' : 'status'}>{preparationError ? '准备失败：' + preparationError : '正在准备训练打乱…'}</p>
+        {preparationError && <button className="btn" onClick={() => setAttempt((n) => n + 1)}>重试</button>}
+      </div>
     </div>
   );
   const { c, alg, scramble, prepared } = question;
@@ -687,7 +722,7 @@ function Session({
   const padHint = pressing ? (phase === 'done' ? '松开下一题' : '松开开始') : hint;
 
   return (
-    <div className="practice" data-phase={phase} data-size={sizeOfSet(c.set)}>
+    <div className="practice practice-session" data-phase={phase} data-size={sizeOfSet(c.set)}>
       <div className="practice-bar">
         <button type="button" className="back" onClick={finish} aria-label="‹ 结束">
           <AppIcon name="chevron-left" size={15} />结束
@@ -695,7 +730,7 @@ function Session({
         <span className="muted small">{second ? `ZB 连练 · ${secondStage ? '顶层' : 'ZBLS'}` : SIZE_NAME[sizeOfSet(c.set)]} · 本次 {count} 题</span>
       </div>
       {banner && (
-        <div className="practice-bar" role="status">
+        <div className="practice-bar session-restored" role="status">
           <span className="muted small">已恢复上次练习</span>
           <button className="link-btn danger" onClick={finish}>
             放弃
@@ -739,31 +774,38 @@ function Session({
           if (e.key === 'Enter' && !e.repeat && e.target === e.currentTarget && !heldPointer.current && !heldSpace.current) advance();
         }}
       >
-        {conceal && <button className="chip" type="button" aria-expanded={showDiagram}
+        {conceal && <button className="chip session-diagram-toggle" type="button" aria-expanded={showDiagram}
           onClick={() => setShowDiagram(!showDiagram)}>{showDiagram ? '收起图解' : '核对图解'}</button>}
         {(!conceal || showDiagram) && <div className="practice-case motion-reveal">
           {four ? <FourThumbnail formula={c.formula} /> : secondStage && second
             ? <CaseDiagram c={second} view="top" palette={palette} />
             : <PracticeQuestionDiagram c={c} set={set} bottom={bottom} prepared={prepared} phase={phase} palette={palette} />}
-          {!conceal && <div>
-            <strong>{phase === 'ready' ? set.name : c.name}</strong>
-            <p className="muted small">{set.name} · {c.group}{c.set === 'eolr' && <> · {fullEolr ? '接续 4b · LR 与顶角归位' : c.targetTier === 'tier1' ? '化归中间态' : c.targetTier === 'tier2' ? '底层双槽' : 'LR 与顶角归位'}</>}</p>
+          {!conceal && <div className="session-case-name">
+            <strong>{phase === 'ready' ? set.name : c.name}</strong>{' '}
+            <span className="muted small">{phase !== 'ready' && set.name + ' '}· {c.group}{c.set === 'eolr' && <> · {fullEolr ? '接续 4b · LR 与顶角归位' : c.targetTier === 'tier1' ? '化归中间态' : c.targetTier === 'tier2' ? '底层双槽' : 'LR 与顶角归位'}</>}</span>
           </div>}
         </div>}
-        {!secondStage && <p className="practice-scramble">
+        {!secondStage && <div className="practice-scramble">
           {!four && !prepared && <span className="muted small">旧版会话：原底色未知，以下是旧版参考说明与图解；保留原题及计时，新题使用求解器。</span>}
-          <span className="muted small">摆出情形（setup）</span>
+          <span className="session-field-label">摆出情形（setup）</span>
           {scramble ? <AlgText text={scramble} /> : <code className="alg">{scramble || '（已还原）'}</code>}
           <span className="muted small">{instructions}</span>
-          {!four && !conceal && !is2x2Set(c.set) && <span className="muted small">{prepared ? '训练打乱由目标状态求解生成；图解显示本题实际终态，不是 WCA 随机打乱。' : '定点练习的 setup 是这条公式的逆，用来精确摆出情形；WCA 4b3 的随机打乱用于比赛，不能瞄准某个情形。'}</span>}
-        </p>}
+          {!four && !conceal && !is2x2Set(c.set) && <details className="practice-recognition session-source">
+            <summary>打乱来源</summary>
+            <p className="muted small">{prepared ? '训练打乱由目标状态求解生成；图解显示本题实际终态，不是 WCA 随机打乱。' : '定点练习的 setup 是这条公式的逆，用来精确摆出情形；WCA 4b3 的随机打乱用于比赛，不能瞄准某个情形。'}</p>
+          </details>}
+        </div>}
         {second && phase === 'ready' && <details className="practice-recognition chain-reference">
           <summary>核对首段转法</summary>
           <p>按这条 ZBLS 做完最后一槽，直接接着解顶层。</p><code className="alg">{alg}</code>
         </details>}
         {secondStage && <p className="split-mark">首段 {formatTime(splitMs!)} 秒 · 继续解顶层</p>}
-        <div className="practice-time" aria-live="off">
-          {formatTime(elapsed)}
+        <div className="session-clock">
+          <span className="session-clock-state"><AppIcon name="timer" size={15} />
+            {phase === 'done' ? '本题用时' : phase === 'running' ? '计时中' : phase === 'paused' ? '已暂停' : '准备计时'}
+          </span>
+          <div className="practice-time" aria-live="off">{formatTime(elapsed)}</div>
+          <p className="muted practice-hint">{padHint}</p>
         </div>
         {phase === 'done' && (
           <div className="practice-result">
@@ -790,14 +832,13 @@ function Session({
             {!four && prefs.selfRecognition && !is2x2Set(c.set) &&
               <PracticeRecognition c={c} palette={palette ?? bottomPalette(bottom)} />}
             <div className="practice-result-actions">
-              <button type="button" className="link-btn" onClick={retryQuestion}>再练这题</button>
+              <button type="button" className="link-btn" onClick={retryQuestion}><AppIcon name="undo" size={15} />再练这题</button>
               <Link className="link-btn" to={casePath(c)}>
-                查看详情
+                查看详情<AppIcon name="chevron-right" size={14} />
               </Link>
             </div>
           </div>
         )}
-        <p className="muted practice-hint">{padHint}</p>
       </div>
     </div>
   );

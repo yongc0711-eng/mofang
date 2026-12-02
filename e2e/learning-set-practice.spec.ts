@@ -1,3 +1,4 @@
+import { openPracticeRange } from './practice-range';
 import { expect, test } from '@playwright/test';
 
 test('学习中显示各组数量，练习本组同时限定阶数、公式组和状态', async ({ page }) => {
@@ -27,6 +28,7 @@ test('学习中显示各组数量，练习本组同时限定阶数、公式组�
   expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(32);
   await link.click();
   await expect(sizes.getByRole('button', { name: '三阶', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await openPracticeRange(page);
   await expect(sets.getByRole('button', { name: 'PLL', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await expect(status.getByRole('button', { name: '学习中', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await expect(practice).toContainText('范围内共 1 个情形');
@@ -39,10 +41,12 @@ test('学习中显示各组数量，练习本组同时限定阶数、公式组�
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(page.viewportSize()!.width);
   await cll.getByRole('link', { name: '练习本组：CLL', exact: true }).click();
   await expect(sizes.getByRole('button', { name: '二阶', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await openPracticeRange(page);
   await expect(sets.getByRole('button', { name: 'CLL', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await expect(status.getByRole('button', { name: '学习中', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await expect(practice).toContainText('范围内共 2 个情形');
   await sizes.getByRole('button', { name: '三阶', exact: true }).click();
+  await openPracticeRange(page);
   await expect(sets.getByRole('button', { name: 'PLL', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await expect(practice).toContainText('范围内共 1 个情形');
 });

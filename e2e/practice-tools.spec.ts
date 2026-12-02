@@ -1,3 +1,4 @@
+import { openPracticeRange } from './practice-range';
 import { expect, test, type Page } from '@playwright/test';
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
@@ -123,10 +124,12 @@ test('手选按编号搜索，保存组合、刷新、编辑后可一键开练',
 
 test('ZB 连练只摆一次起手，分段后刷新、停表、回看和重练', async ({ page }) => {
   await page.goto('/#/practice?set=zbls');
+  await openPracticeRange(page);
   await button(page, '收藏').click();
   await expect(page.locator('.practice-pool')).toHaveText('范围内共 0 个情形');
   await page.goto('/#/set/zbls');
   await page.getByRole('link', {name:'ZBLS → ZBLL 连练'}).click();
+  await openPracticeRange(page);
   await expect(page.getByRole('checkbox', {name:/ZBLS → ZBLL 连练/})).toBeChecked();
   await expect(page.locator('.practice-pool')).toHaveText('范围内共 302 个情形');
   await button(page, '开始练习').click();

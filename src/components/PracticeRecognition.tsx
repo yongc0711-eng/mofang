@@ -1,4 +1,5 @@
 import { CaseDiagram } from './CaseDiagram';
+import { AppIcon } from './AppIcon';
 import { getCase } from '../data';
 import { FACE_COLOR, type Palette } from '../lib/colorScheme';
 import { cmllRecognition } from '../lib/cmllRecognition';
@@ -9,9 +10,10 @@ import type { AlgCase } from '../types';
 export function SelfRecognitionOption() {
   const { selfRecognition } = useDevicePrefs();
   return (
-    <label className="practice-mode-option">
+    <label className="practice-mode-option practice-self-mode">
+      <AppIcon name="cube" size={18} />
+      <span><strong>自己认题</strong><small className="muted">停表后揭晓，可随时看图解。</small></span>
       <input type="checkbox" checked={selfRecognition} onChange={e => setDevicePrefs({ selfRecognition: e.target.checked })} />
-      <span><strong>自己认题</strong><small className="muted">停表后揭晓情形，中途可手动核对图解。</small></span>
     </label>
   );
 }

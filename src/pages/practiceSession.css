@@ -1,0 +1,131 @@
+.practice.practice-session {
+  width: 100%;
+  max-width: 700px;
+  padding: 12px 16px;
+}
+.practice-session .practice-bar { min-height: 32px; margin-bottom: 8px; }
+.practice-session .practice-bar > .small { font-variant-numeric: tabular-nums; }
+.practice-session .session-restored {
+  padding-inline: 10px;
+  background: var(--accent-soft);
+  border-radius: var(--radius-control);
+}
+.session-loading {
+  flex: 1;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 14px;
+  color: var(--muted);
+}
+.practice.practice-session .practice-pad {
+  --session-gap: clamp(12px, 2vw, 20px);
+  display: flex;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: var(--session-gap);
+  min-width: 0;
+  min-height: 0;
+  padding: var(--session-gap);
+  text-align: start;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+}
+.practice.practice-session .practice-pad .muted { color: var(--muted); }
+.practice-session:is([data-phase='ready'], [data-phase='paused']) .practice-pad:has(details[open]) { touch-action: pan-y; }
+.practice-session .session-diagram-toggle { align-self: flex-start; }
+.practice.practice-session .practice-case {
+  justify-content: flex-start;
+  align-items: center;
+  gap: 12px;
+  opacity: 1;
+}
+.practice-session .practice-case > .diagram,
+.practice-session .practice-case > .four-thumbnail {
+  width: 64px;
+  height: auto;
+}
+.practice-session .session-case-name { min-width: 0; overflow-wrap: anywhere; }
+.practice-session .practice-case strong { font-size: 1.2rem; }
+.practice-session:not([data-phase='ready']) .session-case-name > .small { display: block; }
+.practice-session .practice-scramble {
+  align-items: stretch;
+  gap: 6px;
+  border-top: 1px solid var(--border);
+  padding-top: var(--session-gap);
+}
+.practice-session .practice-scramble:first-child { border: 0; padding: 0; }
+.session-field-label {
+  color: var(--muted);
+  font-size: .78rem;
+  font-weight: 650;
+}
+.practice-session .practice-scramble > .alg {
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  background: transparent;
+  font-size: clamp(1.05rem, 4vw, 1.3rem);
+  line-height: 1.55;
+}
+.practice-session .session-source { margin: 0; border: 0; }
+.practice-session .session-source summary { min-height: 32px; width: fit-content; padding: 5px 2px; }
+.practice-session .session-source .small { margin-top: 2px; }
+.session-clock {
+  flex: 1;
+  min-height: 150px;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 8px;
+  border-radius: var(--radius-card);
+  padding: 16px 8px;
+  text-align: center;
+  background: var(--masthead);
+  color: var(--masthead-ink);
+}
+.session-clock-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: .8rem;
+  font-weight: 600;
+  color: var(--masthead-muted);
+}
+.practice.practice-session .session-clock .practice-time {
+  color: inherit;
+  font-size: clamp(3.8rem, 14vw, 5.6rem);
+  font-weight: 670;
+  letter-spacing: -.055em;
+}
+.practice.practice-session .session-clock .practice-hint {
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--masthead-muted);
+  font-size: .83rem;
+  font-weight: 500;
+}
+.practice-session .practice-pad[data-pressing='true'] .session-clock { background: var(--accent); color: var(--on-accent); }
+.practice-session .practice-pad[data-pressing='true'] .session-clock .practice-hint,
+.practice-session .practice-pad[data-pressing='true'] .session-clock-state { color: inherit; }
+.practice.practice-session[data-phase='running'] .practice-time { font-size: clamp(4.5rem, 18vw, 6.8rem); }
+.practice-session[data-phase='done'] .session-clock {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.practice-session[data-phase='done'] .session-clock-state,
+.practice.practice-session[data-phase='done'] .session-clock .practice-hint { color: var(--muted); }
+.practice-session .practice-result {
+  align-items: stretch;
+  gap: 10px;
+  padding-top: 0;
+  border: 0;
+}
+.practice-session .practice-result .alg { font-size: 1.06rem; line-height: 1.65; }
+.practice-session .practice-result-actions { justify-content: flex-start; }
+.practice-session .practice-result-actions .link-btn { display: inline-flex; align-items: center; gap: 6px; }
+@media (min-width: 800px) {
+  .practice.practice-session { padding-block: 24px; }
+}
