@@ -4,6 +4,7 @@ on:
     branches: [main]
   workflow_dispatch:
 permissions:
+  actions: read
   contents: read
   pages: write
   id-token: write
@@ -13,6 +14,8 @@ concurrency:
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    env:
+      PAGES_ARTIFACT: github-pages-${{ github.run_attempt }}
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -27,10 +30,30 @@ jobs:
       - run: npm run build
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
+        id: upload
         with:
+          name: ${{ env.PAGES_ARTIFACT }}
           path: dist
+      - name: Wait for Pages artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT_ID: ${{ steps.upload.outputs.artifact_id }}
+        run: |
+          for attempt in {1..12}; do
+            if id=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?name=$PAGES_ARTIFACT" \
+              --jq '.artifacts[] | select(.expired == false) | .id') && [[ -n "$ARTIFACT_ID" && "$id" == "$ARTIFACT_ID" ]]; then
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "::error::Pages artifact $ARTIFACT_ID did not appear in the workflow run"
+          exit 1
       - id: deployment
-        uses: actions/deploy-pages@v4
+        name: Deploy GitHub Pages
+        # v4.0.0 uses the same REST artifact lookup as the readiness check above.
+        uses: actions/deploy-pages@f33f41b675f0ab2dc5a6863c9a170fe83af3571e
+        with:
+          artifact_name: ${{ env.PAGES_ARTIFACT }}
       # 发布后再跑视觉冒烟：浏览器安装失败不能把已经构建好的 Pages 卡住。
       - run: npx playwright install --with-deps chromium
         timeout-minutes: 5
