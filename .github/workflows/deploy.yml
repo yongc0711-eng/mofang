@@ -14,6 +14,8 @@ concurrency:
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    outputs:
+      visual_dist_id: ${{ steps.visual_dist.outputs.artifact-id }}
     env:
       PAGES_ARTIFACT: github-pages-${{ github.run_attempt }}
     environment:
@@ -55,14 +57,109 @@ jobs:
         with:
           artifact_name: ${{ env.PAGES_ARTIFACT }}
       # 发布后再跑视觉冒烟：浏览器安装失败不能把已经构建好的 Pages 卡住。
-      - run: npx playwright install --with-deps chromium
+      # 将本次 dist 交给所有分片，保持 version.json、入口文件和离线缓存版本一致。
+      - name: Share published dist
+        id: visual_dist
+        uses: actions/upload-artifact@v4
+        with:
+          name: visual-dist-${{ github.run_attempt }}
+          path: dist/
+          if-no-files-found: error
+          retention-days: 30
+
+  visual:
+    name: Browser tests (shard ${{ matrix.shard }})
+    needs: deploy
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    outputs:
+      shard_count: ${{ strategy.job-total }}
+    env:
+      SHARD: ${{ matrix.shard }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          artifact-ids: ${{ needs.deploy.outputs.visual_dist_id }}
+          github-token: ${{ github.token }}
+          merge-multiple: true
+          path: dist
+      - run: npx playwright install --with-deps --only-shell chromium
         timeout-minutes: 5
-      - run: npm run test:visual
+      - name: Run browser regression
+        env:
+          PLAYWRIGHT_BLOB_OUTPUT_NAME: shard-${{ matrix.shard }}.zip
+        run: >-
+          npm run test:visual --
+          --shard=$SHARD/${{ strategy.job-total }}
+          --reporter=list,blob
+          --output=test-results/shard-$SHARD
+      # A failed install also replaces the old shard evidence on a failed-jobs rerun.
+      - name: Record shard attempt
+        if: always()
+        run: |
+          mkdir -p "test-results/shard-$SHARD"
+          echo "attempt=$GITHUB_RUN_ATTEMPT" > "test-results/shard-$SHARD/attempt.txt"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: visual-part-${{ needs.deploy.outputs.visual_dist_id }}-${{ matrix.shard }}
+          overwrite: true
+          path: |
+            blob-report/
+            test-results/
+          retention-days: 7
+
+  visual-report:
+    needs: [deploy, visual]
+    if: ${{ !cancelled() && needs.deploy.result == 'success' }}
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: visual-part-${{ needs.deploy.outputs.visual_dist_id }}-*
+          github-token: ${{ github.token }}
+          merge-multiple: true
+          path: visual-artifacts
+      - name: Merge browser reports
+        env:
+          PLAYWRIGHT_HTML_OPEN: never
+          PLAYWRIGHT_HTML_OUTPUT_DIR: visual-artifacts/playwright-report
+          SHARD_COUNT: ${{ needs.visual.outputs.shard_count }}
+          VISUAL_RESULT: ${{ needs.visual.result }}
+        run: |
+          npx --no-install playwright merge-reports --reporter=html visual-artifacts/blob-report
+          if [[ "$VISUAL_RESULT" == success ]]; then
+            for ((shard=1; shard<=SHARD_COUNT; shard++)); do
+              test -s "visual-artifacts/blob-report/shard-$shard.zip"
+            done
+          fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: visual-smoke
+          overwrite: true
           path: |
-            test-results
-            playwright-report
+            visual-artifacts/test-results
+            visual-artifacts/playwright-report
           retention-days: 7

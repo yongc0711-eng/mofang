@@ -269,8 +269,22 @@ test.describe('正常动效与触屏', () => {
     await idle(roux);
     await expand(cfop).focus();
     await page.evaluate(() => window.scrollTo(0, 0));
+    // Arm the listener before the real keypress. A pending scroll from focusing the deck
+    // can also end here, so only accept the downward scroll checked below.
+    const downScroll = await page.evaluateHandle(() => ({
+      ended: new Promise<void>(resolve => {
+        function onEnd() {
+          if (window.scrollY <= 15) return;
+          document.removeEventListener('scrollend', onEnd);
+          resolve();
+        }
+        document.addEventListener('scrollend', onEnd);
+      }),
+    }));
     await page.keyboard.press('ArrowDown');
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(15);
+    await downScroll.evaluate(scroll => scroll.ended);
+    await downScroll.dispose();
     await expect(cfop).toHaveAttribute('data-index', '0');
     await page.keyboard.press('ArrowUp');
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);

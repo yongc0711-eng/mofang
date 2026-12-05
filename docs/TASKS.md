@@ -1,5 +1,7 @@
 # 任务
 
+- [浏览器回归分片](tasks/visual-ci-shards.md) · 发布后的 318 项手机浏览器检查分四片并行执行，合并为一份 HTML 报告。
+
 - [全器型计时练习](tasks/all-puzzle-practice.md) · 练习和试转共用折叠器型菜单，11 种器型的公式都能按组、按题或从收藏开练。
 
 - [练习设置与计时界面](tasks/practice-layout-refresh.md) · 首屏直接开练，按需展开筛选，准备、计时和成绩各有明确的阅读顺序。

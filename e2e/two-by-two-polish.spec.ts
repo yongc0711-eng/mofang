@@ -56,15 +56,39 @@ for (const set of ['eg1', 'eg2'] as const) {
     test(`二阶列表 ${set}（${scheme}）：双图各64px，标明顶底，公式完整收在卡片里`, async ({ page }) => {
       await page.emulateMedia({ colorScheme: scheme });
       await page.goto(`/#/set/${set}`);
-      await expect(page.locator('.case-card')).toHaveCount(42);
-      for (const card of await page.locator('.case-card').all()) {
-        const diagrams = card.locator('.diagram svg');
-        await expect(diagrams).toHaveCount(2);
-        const boxes = await Promise.all([0, 1].map(i => diagrams.nth(i).boundingBox()));
-        for (const b of boxes) { expect(b!.width).toBe(64); expect(b!.height).toBe(64); }
-        expect(boxes[0]!.x + boxes[0]!.width).toBeLessThanOrEqual(boxes[1]!.x);
+      const cards = page.locator('.case-card');
+      await expect(cards).toHaveCount(42);
+      for (const card of await cards.all()) {
+        await expect(card.locator('.diagram svg')).toHaveCount(2);
         await expect(card.locator('figcaption')).toHaveText(['顶视', '底视']);
-        await fitsWithin(card.locator('.alg'), card);
+      }
+
+      // Read the geometry in one layout snapshot after the cards and captions are ready.
+      const layouts = await cards.evaluateAll(elements => {
+        const box = (el: Element) => {
+          const { left, right, width, height } = el.getBoundingClientRect();
+          if (!width || !height || getComputedStyle(el).visibility !== 'visible') {
+            throw new Error('Missing visible layout box: ' + el.tagName);
+          }
+          return { left, right, width, height };
+        };
+        return elements.map(card => ({
+          card: box(card),
+          diagrams: Array.from(card.querySelectorAll('.diagram svg'), box),
+          formulas: Array.from(card.querySelectorAll('.alg'), box),
+        }));
+      });
+      expect(layouts).toHaveLength(42);
+      for (const { card, diagrams, formulas } of layouts) {
+        expect(diagrams).toHaveLength(2);
+        for (const diagram of diagrams) {
+          expect(diagram.width).toBe(64);
+          expect(diagram.height).toBe(64);
+        }
+        expect(diagrams[0].right).toBeLessThanOrEqual(diagrams[1].left);
+        expect(formulas).toHaveLength(1);
+        expect(formulas[0].left).toBeGreaterThanOrEqual(card.left);
+        expect(formulas[0].right).toBeLessThanOrEqual(card.right);
       }
       await noOverflow(page);
       await screenshot(page, `${set}-list-${scheme}`);
