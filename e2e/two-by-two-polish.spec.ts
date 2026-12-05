@@ -66,11 +66,11 @@ for (const set of ['eg1', 'eg2'] as const) {
       // Read the geometry in one layout snapshot after the cards and captions are ready.
       const layouts = await cards.evaluateAll(elements => {
         const box = (el: Element) => {
-          const { left, right, width, height } = el.getBoundingClientRect();
+          const { left, right, top, bottom, width, height } = el.getBoundingClientRect();
           if (!width || !height || getComputedStyle(el).visibility !== 'visible') {
             throw new Error('Missing visible layout box: ' + el.tagName);
           }
-          return { left, right, width, height };
+          return { left, right, top, bottom, width, height };
         };
         return elements.map(card => ({
           card: box(card),
@@ -88,7 +88,9 @@ for (const set of ['eg1', 'eg2'] as const) {
         expect(diagrams[0].right).toBeLessThanOrEqual(diagrams[1].left);
         expect(formulas).toHaveLength(1);
         expect(formulas[0].left).toBeGreaterThanOrEqual(card.left);
+        expect(formulas[0].top).toBeGreaterThanOrEqual(card.top);
         expect(formulas[0].right).toBeLessThanOrEqual(card.right);
+        expect(formulas[0].bottom).toBeLessThanOrEqual(card.bottom);
       }
       await noOverflow(page);
       await screenshot(page, `${set}-list-${scheme}`);
