@@ -34,11 +34,14 @@
   display: grid; justify-items: center; align-content: center; gap: 4px; min-width: 38px; min-height: 58px;
 }
 @media (max-width: 360px) {
-  .turn-layer-picker-options { gap: 3px; padding-inline: 4px; }
-  .turn-layer-rows { padding-inline-end: 3px; }
+  .turn-layer-picker-options { gap: 2px; padding-inline: 3px; }
+  .turn-layer-rows { padding-inline-end: 2px; }
   .turn-layer-row { gap: 1px; }
-  .turn-layer-row > span { margin-inline: 1px 2px; }
+  .turn-layer-row > span { margin-inline: 0; }
   .turn-layer-row button { min-width: 32px; }
+  /* The rotation label can use both rows. Leave space for all five wide-turn buttons. */
+  .turn-layer-picker-options .turn-layer-rotation { flex: 0 0 32px; min-width: 32px; padding-inline: 0; }
+  .turn-layer-rotation svg { display: none; }
 }
 @media (max-width: 799px) and (orientation: portrait) {
   /* The tray opens into the gesture hint area. The canvas uses the space above it. */

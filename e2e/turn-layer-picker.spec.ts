@@ -148,4 +148,17 @@ test('短屏放大字号后也能看清模型并点到最宽的六层', async ({
   await tray.getByRole('button', { name: '6 层宽转', exact: true }).tap();
   await page.getByRole('button', { name: '转动 6Rw', exact: true }).tap();
   await expect(page.getByLabel('最近转动')).toHaveText('6Rw2');
+
+  // Wider glyph spacing also reproduces the Linux font fallback on machines with narrower fonts.
+  await page.addStyleTag({ content: '.turn-layer-picker-options :is(span, button) { letter-spacing: .12em; }' });
+  await page.getByRole('button', { name: '选择转动层：6 层宽转' }).tap();
+  const wide = tray.getByRole('group', { name: '宽转' }).getByRole('button');
+  const tops = await wide.evaluateAll(buttons => buttons.map(button => button.getBoundingClientRect().top));
+  expect(tops).toHaveLength(5);
+  expect(new Set(tops).size).toBe(1);
+  const spacedMenu = (await tray.boundingBox())!;
+  const currentStage = (await page.locator('.sandbox-stage').boundingBox())!;
+  expect(spacedMenu.y).toBeGreaterThanOrEqual(currentStage.y + currentStage.height);
+  await tray.getByRole('button', { name: '整体转体', exact: true }).tap();
+  await expect(page.getByRole('button', { name: '转动 x', exact: true })).toBeEnabled();
 });
