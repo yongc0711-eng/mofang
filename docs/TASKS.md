@@ -1,5 +1,32 @@
 # 任务
 
+## 当前状态（2026-12-05）
+
+本次交接以远端 `main` 的 `6075ab0` 为准。公式库、试转、计时练习覆盖 11 种 WCA 实物器型。首页有 5 叠卡、24 个公式组，练习目录中有 1,760 个各自拥有唯一 ID 的情形。[基线提交](https://github.com/yongc0711-eng/mofang/commit/6075ab09cecabfc5d5c53819b7328d2e72d52fd7) · [线上站点](https://yongc0711-eng.github.io/mofang/)
+
+| 首页卡堆 | 组数 | 可练情形 | 组内分布 |
+| --- | ---: | ---: | --- |
+| 二阶 | 4 | 138 | CLL、EG-1、EG-2 各 42，Ortega 12 |
+| 三阶 CFOP | 7 | 960 | F2L 41、OLL 57、PLL 21、COLL 40、WV 27、ZBLS 302、ZBLL 472 |
+| 三阶桥式 Roux | 4 | 251 | CMLL 42、LSE 93、SBLS 65、EOLR 51 |
+| 高阶 | 4 | 62 | 四阶 6、五阶 35、六阶 11、七阶 10 |
+| 异形 | 5 | 349 | 金字塔 38、斜转 7、五魔方 42、Square-1 244、魔表 18 |
+
+按练习器型统计，二阶 138、三阶 1,211、四阶 6，其余八种合计 405。查全站数量和原详情入口用 `ALL_PRACTICE_CASES`。`src/data/index.ts` 的 `ALL_CASES` 只含经典二、三阶的 1,337 项，四阶、Ortega 和其余八种器型另行汇入。[练习目录源码](../src/lib/practiceCatalog.ts) · [情形 ID 与路由校验](../src/lib/practiceCatalog.test.ts)
+
+首页支持上下滚页、左右翻卡和文字搜索。公式详情可查看起手模型、演示与转法。试转和练习共用折叠器型菜单，可按组、按题、从收藏或练习单开练，也可自己认题、计时、刷新恢复及原题重练。三阶另有 ZB 两段连练。进度、收藏、自定义公式、练习单和成绩可随备份迁移。[全器型练习](tasks/all-puzzle-practice.md) · [分段与专项练习](tasks/practice-tools.md)
+
+### 验证与发布
+
+- 12 月 5 日在同一提交本地复跑，`npm test` 通过 16,648 项（89 个文件），`npm run check:data` 通过 2,523 项（23 个文件）。后者单独运行前者中的公式数据校验。全器型练习交付时记录的 52 项是该功能的手机专项回归。[全器型练习验证记录](tasks/all-puzzle-practice.md)
+- **第 134 次是当前基线。** `6075ab0` 的单测、生产构建和 Pages 发布成功。Playwright 在 320×640 和 390×844 两个视口各跑 159 项，四片分别为 80、80、79、79 项。318 项均一次通过，合并报告成功，整轮用时 5 分 45 秒。[第 134 次 Actions](https://github.com/yongc0711-eng/mofang/actions/runs/47455730307)
+- **第 133 次是全器型练习上线记录。** 12 月 2 日的 `576ad68` 通过了 16,648 项单测、构建和发布。完整浏览器回归共 318 项，316 项一次通过，另 2 项重试通过（320×640 首页卡堆方向键、390×844 四阶列表与逐步展开），整轮用时 18 分 29 秒。[第 133 次 Actions](https://github.com/yongc0711-eng/mofang/actions/runs/46917042952)
+- 推送到 `main` 后，工作流先跑单测、构建和 Pages 制品 ID 核对，再发布。随后四个分片各用两个 worker 检查同一份已发布的 `dist`，汇总 HTML 报告、截图和 trace 到 `visual-smoke`，保留七天。[部署工作流](../.github/workflows/deploy.yml)
+
+角色分工和硬约束见 [AGENTS.md](../AGENTS.md)。需要用户或实体设备核验的项目见[待确认](#待确认)。
+
+## 近期交付
+
 - [浏览器回归分片](tasks/visual-ci-shards.md) · 发布后的 318 项手机浏览器检查分四片并行执行，合并为一份 HTML 报告。
 
 - [全器型计时练习](tasks/all-puzzle-practice.md) · 练习和试转共用折叠器型菜单，11 种器型的公式都能按组、按题或从收藏开练。
@@ -10,7 +37,10 @@
 
 - [公式库界面与阅读改版](tasks/library-interface-refresh.md) · 首页图解封面、整组搜索、放大与复制公式、统一常用操作图标。
 
-## 当前状态（2026-11-12）
+## 历史快照
+
+<details>
+<summary>展开原交接摘要（原表标注 2026-11-12，含后续至 afe29ce 的补记）</summary>
 
 - **分工：** Lead = Gemini 4 / Antigravity；Executor = Codex（额度用尽期间由 Gemini 4 Hydrogen 代班）；Auditor / Release = 独立复核者；Router = 用户。Claude 账号不可用，旧分工不再适用；细则见 `AGENTS.md`。
 - **公式数据：** 12 个公式集、563 条已录完：F2L 41、OLL 57、PLL 21、COLL 40、WV 27、CMLL 42、LSE 93、SBLS 65、EOLR 51、CLL 42、EG-1 42、EG-2 42。来源见 `docs/decisions.md` 和各数据文件开头。
@@ -21,20 +51,16 @@
 - **基线：** `npm test` 7477/74 项全过，`npm run check:data` 1294/16 项全过，`npm run build` 通过；`npm run test:visual` 166 条 Playwright 冒烟全过（main `afe29ce`）。
 - **识别要点：** PLL（T13）和 OLL（T14）已重写，有非空/互异/特征测试；OLL 识别文字里的「黄」随顶色变化（T29）；F2L、COLL、WV、LSE、SBLS、EOLR 还没有 recognition；二阶 CLL / EG-1 / EG-2 用独立的 `Recognition2` 组件（D30），提示按几何推导，16 种 U/y 观察下同组任意两情形的文案互不相同；CMLL 用独立的 `cmllRecognition`（D34），先看顶色再比顶角贴纸，四角全朝上的 `O` 组改说四面 bar。
 
-任务详细记录可以用 `docs/tasks/_template.md` 建文件。编号只增不复用，T1–T71 已用过（T67 预留给 T15 UL/UR 文档；T34–T55 的记录见 `docs/tasks/`，本文件没有逐条补）。
+</details>
 
-## 未完成
+## 历次已完成任务
 
-- 暂无。二阶的 P1–P4 已全部合并；剩下的 EOLR 待决项与真机复测记在 `## 待确认`。
-
-## 已完成（T15、T16、T21–T30、T32、T33、T56、T58、T59、T60a、T60b、T61、T62、T63、T64、T65、T66、T68、T69、T70、UI-polish、UI-home-decks、UI-home-deck-tap、T71、COLL、SBLS、WV、EOLR、2x2、UI-2x2-polish、2x2-practice-colors、UI-lab-2x2、2x2-recognition、practice-scope-memory、practice-repeat、practice-recognition、cmll-recognition、home-cube-size-order、my-favorites、my-case-status、learning-set-practice、home-search-size、long-formula-layout；T56-fix 已合并）
-
-每条链接到它的任务记录。
+编号只增不复用，T1–T71 已分配或预留。T67 原为 T15 的 UL/UR 文档预留，对照表已收入 T15。T34–T55 的记录见任务目录，新记录可沿用模板。[任务目录](tasks/) · [任务模板](tasks/_template.md)
 
 - [WCA 公式卡片与模型](tasks/wca-card-model-style.md) Ortega、高阶与异形共用首页卡堆、起手图、播放和试转样式。
 - [WCA 器型公式与试转](tasks/wca-puzzles.md) 二至七阶及五种竞速异形均有公式演示和自由试转，附加器型支持从公式起手接手及离线使用。
 - [首页卡堆手势](tasks/horizontal-home-decks.md) 从卡面上下滑动可滚动页面，左滑看下一张、右滑看上一张，二阶、CFOP、桥式和四阶共用这套交互。
-- [T15](tasks/T15.md) LSE 情形名称：4c 的 36 条和 UL/UR 的 46 条都已按置换命名（UL/UR 在提交 58aa5d5）。`T15.md` 目前只记了 4c 那 36 条的规则和新旧名对照，UL/UR 的部分没有单独写文档。
+- [T15](tasks/T15.md) LSE 的 36 条 4c 和 46 条 UL/UR 均已按置换命名。提交 `58aa5d5` 已在同一份记录中增补 UL/UR 的命名规则、46 行新旧名对照和独立核验结果。
 - [T16](tasks/T16.md) 真手机验收清单：2026-11-09 用户确认六大项全部通过；具体机型、系统版本与逐项现象未逐格填写。
 - [T21](tasks/T21.md) 练习会话持久化、计时持续、屏幕常亮
 - [T22](tasks/T22.md) 练习打乱固定白顶绿前起手，去掉整体转体
@@ -93,8 +119,12 @@
 - [home-search-size](tasks/home-search-size.md) 首页搜索结果加「全部 / 二阶 / 三阶」阶数筛选：只在有关键词时出现，chip 32px，作用于已有匹配结果、数量随筛选更新；继续输入沿用所选阶数，清空关键词回到「全部」并隐藏筛选（D39）。`e2e/home-search-size.spec.ts` 1 条 × 2 视口覆盖数量、空结果、清空恢复与 320 无横滚。fast-forward 合并 main `5fd41bf`。
 - [long-formula-layout](tasks/long-formula-layout.md) 长公式排版：新增 `AlgText`，按现有括号组切分展示（括号组不拆、放不下时在完整转法之间换行，保留原显示文本、复制内容、步数与存储），详情公式行改用它；`CubePlayer` 的三阶步骤区最多两行、超出可纵向滚动（`tabIndex=0`），播放 / 单步 / 拖进度时跟随当前转法、回到开头复位，画布与控制条尺寸不变。320×640 的 PLL Na 步骤区 77→53px，「识别与公式」入口从被底栏盖住约 15px 变为高出 9px（实测 559 < 568）；画布仍 164px（D40）。`algDisplay.test.ts` 的公式标记断言等强更新为「展示组件接收原 `displayAlg` 文本」，78 条映射、解析等价与原始入参断言保留。新增 `e2e/long-formulas.spec.ts` 2 条 × 2 视口。fast-forward 合并 main `afe29ce`。
 
-## 待确认（不建任务）
+## 待确认
 
-- **T30：** 非白底时，练习页说明里“起手朝上的是底色”这个说法是否要换。等用户定。
-- **真机复核：** T21、T22、T24、T26–T30、T32、T56、T58、T60a、T60b、T61、T62、T63、T64、T65、T68、T69（OLL 4/13/55、PLL Z、OLL 50 在 320/390 下显示括号、长公式换行且不横向滚动；oll-22 不显示括号是预期）、UI-home、UI-polish、UI-home-decks。
-- **T56 未验证：** 真实浏览器里 SW 注册后的注销、缓存名和导航行为（内置浏览器里 SW 没注册，只有替身单测，缓存名只核对了构建出的 Workbox 命名规则）；微信/X5 真机。已知限制：没有 30 分钟定时（持续前台不切换时发现不了新版，靠手动检查）；每次部署（含只改文档的）都会让旧页面看到新版提示；更新提示条对 T48 首屏预算的影响已由 T56-fix 处理（提示条不在详情页和练习页显示）；遗留：320×640 的 PLL Ga（长公式）提示条底部 590 在底栏顶部 568 下面，是 T48 原有的矮屏问题，不是 T56 造成的，需要的话单独开任务。
+以下沿用原待确认清单，尚未排期为开发任务。
+
+- **T30 非白底练习说明。** 现版三阶先提示白色中心朝上、绿色中心朝前，再按本题配色提示观察持法。非白底时这段文字是否还需调整，留给用户确认。[T30](tasks/T30.md) · [现行练习文案](../src/lib/practiceInstructions.ts)
+- **实体手机复测。** 2026-11-09 用户已确认 T16 的六项验收通过，机型、系统版本和逐项现象未逐格记录。后续待复核项仍有 T21、T22、T24、T26–T30、T32、T56、T58、T60a/b、T61–T65、T68、T69，以及 UI-home、UI-polish、UI-home-decks。窄屏复核包括 OLL 4/13/55、PLL Z、OLL 50 的括号和长公式换行，oll-22 预期无括号。EOLR 的 51 项和接续规则已按 D23 实现，实体安卓上的卡片、接续与手感仍待实测。[T16 验收](tasks/T16.md) · [EOLR 实现与模拟器验证](tasks/EOLR-implementation.md)
+- **T56 强制刷新。** 浏览器回归已覆盖真实 Service Worker 注册后断网冷启动五魔模型。仍需在真实浏览器及微信/X5 真机上验证点击「强制刷新」后，本应用的 Worker 注销、缓存名及清理范围、带版本参数的导航与实际加载版本。自动检查在页面重新可见或获得焦点时触发，按 30 分钟节流。持续前台时可手动检查，每次构建都会生成新的版本号。[离线回归](../e2e/wca-puzzles.spec.ts) · [T56 验证记录](tasks/T56.md)
+
+旧清单里的 320×640 PLL Ga 遮挡保留在 T56 的历史测量中。后续长公式走查已记录 Ga 入口在底栏上方，并复测了 Na 的修复。[长公式走查](tasks/long-formula-layout.md)
