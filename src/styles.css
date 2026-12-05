@@ -633,6 +633,7 @@ main { padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 16px); 
 .set-head .title-note { font-size: 0.875rem; font-weight: 450; letter-spacing: 0; }
 .set-advanced { margin: 10px 0 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .set-advanced .chip { display: inline-flex; align-items: center; white-space: normal; text-decoration: none; }
+.set-advanced .zb-finder-link { gap: 6px; min-height: 38px; color: var(--accent); background: var(--accent-soft); font-weight: 650; }
 
 .set-status-filter {
   display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2px; overflow: visible;

@@ -61,6 +61,7 @@ export function SetPage() {
       {set.method === '2x2' && <p className="set-advanced"><Link className="link-btn" to="/set/puzzle/ortega">二阶 Ortega · 两步还原</Link></p>}
       {set.id === 'zbls' && (
         <div className="set-advanced">
+          <Link className="chip zb-finder-link" to="/set/zbls/find" state={{ fromZbSet: set.id }}><AppIcon name="search" size={15} />按实物找公式</Link>
           <Link className="chip" to="/practice?set=zbls">练习 ZBLS</Link>
           <Link className="chip" to="/practice?set=zbls&mode=chain">ZBLS → ZBLL 连练</Link>
           <p className="muted small">最后一槽放在右前方。顶面十字完成后，进入<Link className="link-btn" to="/set/zbll">ZBLL</Link>。</p>
@@ -68,6 +69,7 @@ export function SetPage() {
       )}
       {set.id === 'zbll' && (
         <div className="set-advanced">
+          <Link className="chip zb-finder-link" to="/set/zbll/find" state={{ fromZbSet: set.id }}><AppIcon name="search" size={15} />按实物找公式</Link>
           <Link className="chip" to="/practice?set=zbll">练习 ZBLL</Link>
           <Link className="chip" to="/practice?set=zbls&mode=chain">ZBLS → ZBLL 连练</Link>
           <p className="muted small">顶角也已定向时，查看<Link className="link-btn" to="/set/pll">PLL（21 个情形）</Link>。</p>

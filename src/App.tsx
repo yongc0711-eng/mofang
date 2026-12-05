@@ -1,4 +1,4 @@
-import { ViewTransition, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { lazy, Suspense, ViewTransition, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { HashRouter, Navigate, NavLink, Route, Routes, useLocation, useNavigate, useNavigationType, useSearchParams } from 'react-router-dom';
 import { formulaTabTarget, isFormulaPath, shouldPopToFormula, tabLinkState } from './lib/nav';
 import { useScrollRestoration } from './lib/scrollRestoration';
@@ -17,6 +17,8 @@ import { PlayPage } from './pages/PlayPage';
 import { PuzzlePage } from './pages/PuzzlePage';
 import { PUZZLES } from './data/puzzleCatalog';
 import { SetPage } from './pages/SetPage';
+
+const ZbFinderPage = lazy(() => import('./pages/ZbFinderPage').then(m => ({ default: m.ZbFinderPage })));
 
 const NAV = [
   { to: '/search', label: '试转', icon: 'cube' },
@@ -132,6 +134,9 @@ function AnimatedRoutes() {
           <Route path="/" element={<HomePage key={key} />} />
           <Route path="/set/oll/lookup" element={<Navigate to="/set/oll" replace />} />
           <Route path="/set/:setId" element={<SetPage />} />
+          {(['zbll', 'zbls'] as const).map(set => <Route key={set} path={`/set/${set}/find`} element={
+            <Suspense fallback={<div className="page" role="status">正在打开实物查找…</div>}><ZbFinderPage set={set} /></Suspense>
+          } />)}
           <Route path="/set/4x4/:formulaId?" element={<FourByFourPage />} />
           <Route path="/set/puzzle/:puzzleId/:formulaId?" element={<PuzzlePage />} />
           <Route path="/case/:caseId" element={<CasePage />} />
