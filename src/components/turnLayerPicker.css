@@ -1,0 +1,58 @@
+.sandbox-toolbar:has(.turn-layer-picker) { position: relative; }
+.turn-layer-picker-trigger {
+  display: inline-flex; align-items: center; gap: 5px; min-height: 36px;
+  padding: 0 8px; border: 1px solid var(--border); border-radius: var(--radius-control);
+  background: var(--surface); color: var(--text);
+  font: 550 var(--fs-meta)/1.25 var(--font-sans); white-space: nowrap;
+}
+.turn-layer-picker-trigger svg { width: 13px; color: var(--muted); transform: rotate(180deg); }
+.turn-layer-picker-trigger[aria-expanded="true"] { background: var(--surface-2); }
+.turn-layer-picker-trigger[aria-expanded="true"] svg { transform: none; }
+.turn-layer-picker-options {
+  position: absolute; inset-inline-end: 0; bottom: calc(100% + 1px); z-index: 2;
+  width: max-content; max-width: 100%; align-items: center; gap: 5px; padding: 5px;
+  border: 1px solid var(--border); border-radius: var(--radius-card);
+  background: var(--surface); box-shadow: var(--shadow-md);
+}
+.turn-layer-picker-options:not([hidden]) { display: flex; }
+.turn-layer-rows {
+  display: grid; min-width: 0; gap: 3px; padding-inline-end: 5px; border-inline-end: 1px solid var(--border);
+}
+.turn-layer-row { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; }
+.turn-layer-row > span {
+  margin-inline: 2px 4px; color: var(--muted); font: 500 .75rem/1.25 var(--font-sans); white-space: nowrap;
+}
+.turn-layer-picker-options button {
+  min-width: 34px; min-height: 34px; padding: 0 3px; border: 0; border-radius: var(--radius-small);
+  background: transparent; color: var(--text); font: 600 var(--fs-meta)/1.25 var(--font-sans);
+  font-variant-numeric: tabular-nums; touch-action: manipulation;
+}
+.turn-layer-picker-options button[aria-pressed="true"] {
+  background: var(--accent-soft); color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent);
+}
+.turn-layer-picker-options .turn-layer-rotation {
+  display: grid; justify-items: center; align-content: center; gap: 4px; min-width: 38px; min-height: 58px;
+}
+@media (max-width: 360px) {
+  .turn-layer-picker-options { gap: 3px; padding-inline: 4px; }
+  .turn-layer-rows { padding-inline-end: 3px; }
+  .turn-layer-row { gap: 1px; }
+  .turn-layer-row > span { margin-inline: 1px 2px; }
+  .turn-layer-row button { min-width: 32px; }
+}
+@media (max-width: 799px) and (orientation: portrait) {
+  /* The tray opens into the gesture hint area. The canvas uses the space above it. */
+  .sandbox-layout:has(.turn-layer-picker) .sandbox-view { grid-template-rows: 30px minmax(112px, 1fr) minmax(76px, auto); }
+  .sandbox-layout:has(.turn-layer-picker) .sandbox-stage { height: 100%; max-height: var(--sandbox-stage-height); min-height: 0; }
+}
+@media (min-width: 800px) {
+  .sandbox-controls:has(.turn-layer-picker) { padding-block-start: max(2.75rem, 2.2vw); }
+}
+@media (hover: hover) {
+  .turn-layer-picker-trigger:hover, .turn-layer-picker-options button[aria-pressed="false"]:hover { background: var(--surface-2); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .turn-layer-picker-trigger svg { transition: transform 140ms var(--ease); }
+  .turn-layer-picker-options:not([hidden]) { animation: turn-layer-in 120ms var(--ease); }
+  @keyframes turn-layer-in { from { opacity: 0; transform: translateY(3px); } }
+}

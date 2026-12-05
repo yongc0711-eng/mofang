@@ -440,10 +440,6 @@ main { padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 16px); 
 .model-loading { min-height: 160px; display: grid; place-content: center; }
 .puzzle-trial { min-width: 0; align-self: start; }
 .puzzle-trial > h2 { margin: 0 0 8px; font-size: 1.15rem; }
-.puzzle-select { width: 80px; min-height: 36px; border: 1px solid var(--border); border-radius: var(--radius-control); background: var(--surface); color: var(--text); padding-inline: 4px; font: inherit; font-size: var(--fs-meta); }
-@media (max-width: 380px) {
-  .puzzle-select { width: 76px; }
-}
 
 .home-decks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
 .home-method-deck { --home-deck-height: 186px; --home-deck-expanded-height: 80px; --home-deck-peek: 14px; min-width: 0; }
@@ -1083,7 +1079,7 @@ main { padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 16px); 
   width: 60%; height: 20%; border-radius: 50%; border: 1px solid var(--stage-ring);
   background: radial-gradient(ellipse, var(--stage-ring), transparent 68%);
 }
-.sandbox-stage { width: 100%; height: clamp(220px, 32svh, 300px); }
+.sandbox-stage { --sandbox-stage-height: clamp(220px, 32svh, 300px); width: 100%; height: var(--sandbox-stage-height); }
 .sandbox-history {
   position: absolute; inset: 10px 14px auto; display: flex; justify-content: space-between;
   align-items: center; gap: 6px; pointer-events: none; color: var(--muted);
@@ -1167,7 +1163,7 @@ main { padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 16px); 
 }
 @media (max-width: 360px), (max-width: 799px) and (max-height: 700px) {
   .play-head { margin-bottom: 8px; }
-  .sandbox-stage { height: 168px; }
+  .sandbox-stage { --sandbox-stage-height: 168px; }
   .sandbox-controls { padding: 10px; }
   .sandbox-keys { margin-block: 8px; gap: 5px; }
   .sandbox-keys .btn { min-height: 42px; padding-inline: 7px; font-size: 1.2rem; }

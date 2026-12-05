@@ -11,6 +11,7 @@ import { useDevicePrefs } from '../store/devicePrefs';
 import { PuzzlePlaybackControls } from './PuzzlePlaybackControls';
 import { usePlaybackSpeed } from './PlaybackTransport';
 import { fitPuzzleSurface } from './puzzleSurface';
+import { TurnLayerPicker } from './TurnLayerPicker';
 import './PuzzleModel.css';
 
 type ModelId = Exclude<PuzzleId, 'clock'>;
@@ -213,12 +214,7 @@ function ModelBody({ puzzle, alg, trialAlg, setupAlg }: ModelProps) {
               aria-pressed={suffix===s} onClick={() => setSuffix(s)}>{s || '无'}</button>)}
           </div>
         </div>
-        {size > 0 && <select className="puzzle-select" aria-label="转动层" value={layer} onChange={e => setLayer(e.target.value)}>
-          <option value="">外层</option>
-          {Array.from({ length: Math.ceil(size/2)-1 }, (_, i) => i+2).map(n => <option key={n} value={n}>第 {n} 层</option>)}
-          {Array.from({ length: size-2 }, (_, i) => i+2).map(n => <option key={n} value={n===2 ? 'w' : n+'w'}>{n} 层宽转</option>)}
-          <option value="rotation">整体转体</option>
-        </select>}
+        {size > 0 && <TurnLayerPicker size={size} value={layer} onChange={setLayer} />}
       </div>}
       <div className="sandbox-keys">
         {turns.map(move => <button type="button" className="btn" key={move} aria-label={`转动 ${move}`}
